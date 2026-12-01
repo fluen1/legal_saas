@@ -46,8 +46,9 @@ describe('troværdighedstekster', () => {
     expect(all).not.toMatch(/intet ansvar/);
   });
 
-  it('viser ikke juristens navn, før det slås til', () => {
-    expect(getWhoIsBehindText()).not.toMatch(/Philip/);
+  it('viser juristens navn med korrekt uddannelse', () => {
+    expect(getWhoIsBehindText()).toContain('Philip Birkenborg Andersen, cand.merc.(jur.) fra Aarhus Universitet');
+    expect(getWhoIsBehindText()).not.toMatch(/CBS|cand\.jur\./);
   });
 
   it('AI-gennemsigtighed henviser til lovdatabasens dato fra metadata', () => {
