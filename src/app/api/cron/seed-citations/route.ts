@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from "fs";
 import { join } from "path";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchParagraph } from "@/lib/laws/retsinformation-api";
+import { isAuthorizedCronRequest, unauthorizedResponse } from "@/lib/auth/cron-auth";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("seed-citations-cron");
@@ -41,11 +42,7 @@ function sleep(ms: number) {
 }
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!isAuthorizedCronRequest(request.headers)) return unauthorizedResponse();
 
   const sb = createAdminClient();
   const laws = loadMetadata();

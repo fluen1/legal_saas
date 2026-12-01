@@ -104,7 +104,7 @@ async function fetchWithRetry(url: string, asText?: boolean): Promise<string | S
   return null;
 }
 
-async function resolveLaw(spec: LawSpec): Promise<{ year: number; number: number; title: string; docType: string } | null> {
+export async function resolveLaw(spec: LawSpec): Promise<{ year: number; number: number; title: string; docType: string } | null> {
   if (spec.knownVersions?.length) {
     for (const kv of spec.knownVersions) {
       const md = await fetchWithRetry(`${API_BASE}/lovgivning/${kv.year}/${kv.number}/markdown`, true);

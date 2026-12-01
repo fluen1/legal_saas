@@ -1,37 +1,38 @@
 'use client';
 
-import { useEffect } from 'react';
 import Script from 'next/script';
 import { Analytics as VercelAnalytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
-import { getCookieConsent } from './CookieBanner';
+import { consentUpdate } from '@/lib/consent';
+import { useConsent } from '@/lib/use-consent';
+
+const GA_ID = 'G-14NV7YJ0TR';
 
 export function Analytics() {
-  useEffect(() => {
-    if (getCookieConsent() === 'accepted') {
-      window.gtag?.('consent', 'update', {
-        ad_storage: 'granted',
-        ad_user_data: 'granted',
-        ad_personalization: 'granted',
-        analytics_storage: 'granted',
-      });
-    }
-  }, []);
+  const consented = useConsent() === 'accepted';
 
   return (
     <>
-      <Script
-        src="https://www.googletagmanager.com/gtag/js?id=G-14NV7YJ0TR"
-        strategy="afterInteractive"
-      />
-      <Script id="gtag-init" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', 'G-14NV7YJ0TR');
-        `}
-      </Script>
+      {/* Google Analytics indlæses først efter aktivt samtykke (Consent Mode v2:
+          standard 'denied' i EØS sættes i layout.tsx). Ingen forespørgsler til Google før accept. */}
+      {consented && (
+        <>
+          <Script
+            src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+            strategy="afterInteractive"
+          />
+          <Script id="gtag-init" strategy="afterInteractive">
+            {`
+              window.dataLayer = window.dataLayer || [];
+              if (typeof window.gtag !== 'function') { window.gtag = function(){dataLayer.push(arguments);}; }
+              gtag('consent', 'update', ${JSON.stringify(consentUpdate('accepted'))});
+              gtag('js', new Date());
+              gtag('config', '${GA_ID}');
+            `}
+          </Script>
+        </>
+      )}
+      {/* Cookieløs, anonym måling (ingen personhenførbare identifikatorer). */}
       <VercelAnalytics />
       <SpeedInsights />
     </>

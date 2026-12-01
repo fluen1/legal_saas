@@ -4,18 +4,15 @@ import {
   sendNurtureEmail,
   getNextSendDate,
 } from '@/lib/email/resend';
+import { isAuthorizedCronRequest, unauthorizedResponse } from '@/lib/auth/cron-auth';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('Nurture Cron');
 const BATCH_SIZE = 50;
 
 export async function GET(request: NextRequest) {
-  // Verify cron secret — always required in production
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  // Kun header-baseret auth (CRON_SECRET fra Vercel Cron, eller ADMIN_SECRET manuelt)
+  if (!isAuthorizedCronRequest(request.headers)) return unauthorizedResponse();
 
   const supabase = createAdminClient();
 
