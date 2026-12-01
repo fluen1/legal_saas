@@ -6,6 +6,7 @@ import { validateEmail, isReservedTestEmail } from '@/lib/utils/helpers';
 import { rateLimit } from '@/lib/rate-limit';
 import { EMAILS } from '@/config/constants';
 import { buildUnsubscribeUrl } from '@/lib/email/unsubscribe';
+import { marketingConsentEvidence } from '@/lib/consent-evidence';
 import { createLogger, requireEnv } from '@/lib/logger';
 
 const log = createLogger('Lead Magnet');
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
       name: name || null,
       resource: 'ejeraftale-skabelon',
       ...(consentedAt && { consented_at: consentedAt }),
-      ...(marketingConsentAt && { consented_marketing_at: marketingConsentAt }),
+      ...(marketingConsentAt && { consented_marketing_at: marketingConsentAt, ...marketingConsentEvidence(request) }),
     });
 
     const docxBuffer = await buildEjeraftale();
@@ -99,6 +100,7 @@ export async function POST(request: NextRequest) {
         email,
         sequence_step: 0,
         consented_marketing_at: marketingConsentAt,
+        ...marketingConsentEvidence(request),
         next_send_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
       });
     }

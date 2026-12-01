@@ -3,13 +3,22 @@ ALTER TABLE health_checks
   ADD COLUMN IF NOT EXISTS consented_marketing_at timestamptz,
   ADD COLUMN IF NOT EXISTS b2b_confirmed_at timestamptz,
   ADD COLUMN IF NOT EXISTS waiver_accepted_at timestamptz,
-  ADD COLUMN IF NOT EXISTS consent_text_version text;
+  ADD COLUMN IF NOT EXISTS consent_text_version text,
+  ADD COLUMN IF NOT EXISTS marketing_consent_text_version text,
+  ADD COLUMN IF NOT EXISTS marketing_consent_ip text,
+  ADD COLUMN IF NOT EXISTS marketing_consent_user_agent text;
 
 ALTER TABLE lead_magnets
-  ADD COLUMN IF NOT EXISTS consented_marketing_at timestamptz;
+  ADD COLUMN IF NOT EXISTS consented_marketing_at timestamptz,
+  ADD COLUMN IF NOT EXISTS marketing_consent_text_version text,
+  ADD COLUMN IF NOT EXISTS marketing_consent_ip text,
+  ADD COLUMN IF NOT EXISTS marketing_consent_user_agent text;
 
 ALTER TABLE nurture_emails
-  ADD COLUMN IF NOT EXISTS consented_marketing_at timestamptz;
+  ADD COLUMN IF NOT EXISTS consented_marketing_at timestamptz,
+  ADD COLUMN IF NOT EXISTS marketing_consent_text_version text,
+  ADD COLUMN IF NOT EXISTS marketing_consent_ip text,
+  ADD COLUMN IF NOT EXISTS marketing_consent_user_agent text;
 
 -- Atomisk claim af forfaldne nurture-mails.
 -- 1) Frigiver rækker, der har hængt i processing i mere end stuck_minutes (eller mangler tidsstempel).

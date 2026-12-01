@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { rateLimit } from '@/lib/rate-limit';
 import { isUuid } from '@/lib/stripe/checkout-urls';
+import { marketingConsentEvidence } from '@/lib/consent-evidence';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('Marketing Consent');
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
     const now = new Date().toISOString();
     const { error } = await supabase
       .from('health_checks')
-      .update({ consented_marketing_at: now })
+      .update({ consented_marketing_at: now, ...marketingConsentEvidence(request) })
       .eq('id', healthCheckId)
       .is('consented_marketing_at', null);
 

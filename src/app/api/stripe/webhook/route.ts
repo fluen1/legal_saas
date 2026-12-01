@@ -19,7 +19,14 @@ function paymentIntentId(pi: string | { id: string } | null | undefined): string
   return typeof pi === 'string' ? pi : pi.id;
 }
 
-async function handleCheckoutCompleted(supabase: Supabase, session: Stripe.Checkout.Session) {
+/** En reservation uden processed_at ældre end dette regnes som efterladt (nedbrud/timeout) og kan genbehandles. */
+export const STALE_CLAIM_MS = 5 * 60 * 1000;
+
+async function handleCheckoutCompleted(
+  supabase: Supabase,
+  session: Stripe.Checkout.Session,
+  reprocess = false
+) {
   const { healthCheckId, tier } = session.metadata || {};
 
   if (!healthCheckId) {
@@ -56,7 +63,22 @@ async function handleCheckoutCompleted(supabase: Supabase, session: Stripe.Check
     throw new RetryableError('health_checks update failed');
   }
 
-  const transitioned = updated?.[0];
+  let transitioned = updated?.[0];
+  if (!transitioned && reprocess) {
+    // Genbehandling af et efterladt event: den forrige kørsel kan være død efter betalingsopdateringen
+    // men før kvitteringen. Er rækken betalt med netop denne payment intent, sendes kvitteringen nu.
+    const pi = paymentIntentId(session.payment_intent as string | null);
+    if (pi) {
+      const { data: existing } = await supabase
+        .from('health_checks')
+        .select('id, email')
+        .eq('id', healthCheckId)
+        .eq('payment_status', 'paid')
+        .eq('stripe_payment_intent_id', pi)
+        .maybeSingle();
+      if (existing) transitioned = existing;
+    }
+  }
   if (!transitioned) {
     log.info(`health_check ${healthCheckId} already paid/refunded/disputed or missing; no transition`);
     return;
@@ -181,23 +203,63 @@ export async function POST(request: NextRequest) {
 
   const supabase = createAdminClient();
 
-  // Idempotens: reservér event.id. Unik-konflikt = allerede behandlet -> 200.
+  // Idempotens: reservér event.id som 'processing'; processed_at sættes først, når handleren er færdig.
+  let reprocess = false;
   const { error: claimError } = await supabase
     .from('stripe_events')
-    .insert({ id: event.id, type: event.type });
+    .insert({ id: event.id, type: event.type, status: 'processing' });
 
   if (claimError) {
-    if ((claimError as { code?: string }).code === '23505') {
-      log.info(`Duplicate event ${event.id}; ignoring`);
+    if ((claimError as { code?: string }).code !== '23505') {
+      log.error('stripe_events insert failed:', claimError);
+      return NextResponse.json({ error: 'Database error' }, { status: 500 });
+    }
+
+    const { data: existing, error: readError } = await supabase
+      .from('stripe_events')
+      .select('processed_at, received_at')
+      .eq('id', event.id)
+      .maybeSingle();
+    if (readError || !existing) {
+      log.error('stripe_events read failed:', readError);
+      return NextResponse.json({ error: 'Database error' }, { status: 500 });
+    }
+
+    if (existing.processed_at) {
+      log.info(`Duplicate event ${event.id}; already processed`);
       return NextResponse.json({ received: true, duplicate: true });
     }
-    log.error('stripe_events insert failed:', claimError);
-    return NextResponse.json({ error: 'Database error' }, { status: 500 });
+
+    const receivedAt = existing.received_at as string;
+    const age = Date.now() - new Date(receivedAt).getTime();
+    if (!(age > STALE_CLAIM_MS)) {
+      // Samme event er under behandling lige nu: bed Stripe prøve igen senere (ikke 200).
+      log.warn(`Event ${event.id} is still being processed; asking Stripe to retry`);
+      return NextResponse.json({ error: 'Event in progress' }, { status: 409 });
+    }
+
+    // Efterladt reservation: tag den over med compare-and-set på received_at, så kun én kører.
+    const { data: taken, error: takeError } = await supabase
+      .from('stripe_events')
+      .update({ received_at: new Date().toISOString(), status: 'processing' })
+      .eq('id', event.id)
+      .eq('received_at', receivedAt)
+      .is('processed_at', null)
+      .select('id');
+    if (takeError) {
+      log.error('stripe_events takeover failed:', takeError);
+      return NextResponse.json({ error: 'Database error' }, { status: 500 });
+    }
+    if (!taken?.[0]) {
+      return NextResponse.json({ error: 'Event in progress' }, { status: 409 });
+    }
+    log.warn(`Reprocessing stale event ${event.id}`);
+    reprocess = true;
   }
 
   try {
     if (event.type === 'checkout.session.completed') {
-      await handleCheckoutCompleted(supabase, event.data.object as Stripe.Checkout.Session);
+      await handleCheckoutCompleted(supabase, event.data.object as Stripe.Checkout.Session, reprocess);
     } else if (event.type === 'charge.refunded') {
       await handleRefunded(supabase, event.data.object as Stripe.Charge);
     } else if (event.type === 'charge.dispute.created') {
@@ -205,6 +267,12 @@ export async function POST(request: NextRequest) {
     } else {
       log.info(`Unhandled event type: ${event.type}`);
     }
+
+    const { error: doneError } = await supabase
+      .from('stripe_events')
+      .update({ status: 'processed', processed_at: new Date().toISOString() })
+      .eq('id', event.id);
+    if (doneError) log.error('Could not mark event processed (will be reprocessed idempotently):', doneError);
   } catch (err) {
     // Frigiv reservationen, så Stripes genforsøg bliver behandlet.
     await supabase.from('stripe_events').delete().eq('id', event.id);

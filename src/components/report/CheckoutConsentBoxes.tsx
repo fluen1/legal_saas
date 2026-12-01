@@ -1,6 +1,6 @@
 'use client';
 
-import { CONSENT_TEXTS } from '@/config/consent';
+import { CONSENT_TEXTS, WAIVER_TEXT_PARTS } from '@/config/consent';
 
 interface CheckoutConsentBoxesProps {
   b2b: boolean;
@@ -34,12 +34,11 @@ export function CheckoutConsentBoxes({ b2b, waiver, onB2bChange, onWaiverChange 
           required
         />
         <span>
-          Jeg anmoder om, at leveringen af det digitale indhold påbegyndes straks, og jeg anerkender,
-          at jeg mister min fortrydelsesret, når rapporten er leveret fuldt ud. Jeg har læst{' '}
+          {WAIVER_TEXT_PARTS.beforeLink}
           <a href="/handelsbetingelser" target="_blank" rel="noopener noreferrer" className="underline hover:text-text-primary">
-            handelsbetingelserne
+            {WAIVER_TEXT_PARTS.linkText}
           </a>
-          .
+          {WAIVER_TEXT_PARTS.afterLink}
         </span>
       </label>
     </div>

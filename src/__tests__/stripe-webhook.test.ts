@@ -32,6 +32,8 @@ function req(signature: string | null = 'sig') {
 
 type Rules = Partial<{
   eventInsert: Result;
+  eventSelect: Result;
+  eventUpdate: Result;
   healthUpdate: Result;
   nurtureUpdate: Result;
 }>;
@@ -39,6 +41,9 @@ type Rules = Partial<{
 function setup(rules: Rules = {}) {
   const s = makeSupabase((call: Call) => {
     if (call.table === 'stripe_events' && call.op === 'insert') return rules.eventInsert ?? {};
+    if (call.table === 'stripe_events' && call.op === 'select') return rules.eventSelect ?? {};
+    if (call.table === 'stripe_events' && call.op === 'update') return rules.eventUpdate ?? {};
+    if (call.table === 'health_checks' && call.op === 'select') return { data: null };
     if (call.table === 'health_checks' && call.op === 'update') return rules.healthUpdate ?? { data: [] };
     if (call.table === 'nurture_emails') return rules.nurtureUpdate ?? {};
     return {};
@@ -108,13 +113,66 @@ describe('stripe webhook', () => {
     expect(mocks.sendPurchaseEmail).not.toHaveBeenCalled();
   });
 
-  it('returns 200 without processing on a duplicate event id', async () => {
-    const s = setup({ eventInsert: { error: { code: '23505', message: 'duplicate key' } } });
+  it('returns 200 without processing on a duplicate of an already processed event', async () => {
+    const s = setup({
+      eventInsert: { error: { code: '23505', message: 'duplicate key' } },
+      eventSelect: { data: { processed_at: '2026-12-01T10:00:00Z', received_at: '2026-12-01T09:59:00Z' } },
+    });
     const res = await POST(req());
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ duplicate: true });
     expect(s.calls.some((c) => c.table === 'health_checks')).toBe(false);
     expect(mocks.sendPurchaseEmail).not.toHaveBeenCalled();
+  });
+
+  it('marks the event processed after a successful handler run', async () => {
+    const s = setup({ healthUpdate: { data: [{ id: 'hc-1', email: 'a@b.dk' }] } });
+    await POST(req());
+    const claim = s.calls.find((c) => c.table === 'stripe_events' && c.op === 'insert')!;
+    expect(claim.payload).toMatchObject({ id: 'evt_1', status: 'processing' });
+    const done = s.calls.find((c) => c.table === 'stripe_events' && c.op === 'update')!;
+    expect(done.payload).toMatchObject({ status: 'processed', processed_at: expect.any(String) });
+  });
+
+  it('answers 409 (not 200) when the same event is still being processed', async () => {
+    const s = setup({
+      eventInsert: { error: { code: '23505', message: 'duplicate key' } },
+      eventSelect: { data: { processed_at: null, received_at: new Date().toISOString() } },
+    });
+    const res = await POST(req());
+    expect(res.status).toBe(409);
+    expect(s.calls.some((c) => c.table === 'health_checks')).toBe(false);
+  });
+
+  it('reprocesses an abandoned claim and sends the receipt the dead run never sent', async () => {
+    const old = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const s = makeSupabase((call: Call) => {
+      if (call.table === 'stripe_events' && call.op === 'insert') return { error: { code: '23505' } };
+      if (call.table === 'stripe_events' && call.op === 'select') return { data: { processed_at: null, received_at: old } };
+      if (call.table === 'stripe_events' && call.op === 'update' && (call.payload as { received_at?: string })?.received_at)
+        return { data: [{ id: 'evt_1' }] };
+      if (call.table === 'health_checks' && call.op === 'update') return { data: [] }; // allerede paid
+      if (call.table === 'health_checks' && call.op === 'select') return { data: { id: 'hc-1', email: 'a@b.dk' } };
+      return {};
+    });
+    mocks.supabase = s.client;
+    const res = await POST(req());
+    expect(res.status).toBe(200);
+    expect(mocks.sendPurchaseEmail).toHaveBeenCalledTimes(1);
+    const take = s.calls.find((c) => c.table === 'stripe_events' && c.op === 'update')!;
+    expect(take.filters).toContainEqual(['eq', 'received_at', old]);
+    expect(take.filters).toContainEqual(['is', 'processed_at', null]);
+  });
+
+  it('returns 409 when another worker won the takeover of an abandoned claim', async () => {
+    const old = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    setup({
+      eventInsert: { error: { code: '23505' } },
+      eventSelect: { data: { processed_at: null, received_at: old } },
+      eventUpdate: { data: [] },
+    });
+    const res = await POST(req());
+    expect(res.status).toBe(409);
   });
 
   it('returns 500 and releases the event claim when the DB update fails', async () => {
