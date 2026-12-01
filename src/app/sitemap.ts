@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: 'https://www.retsklar.dk/helbredstjek', lastModified: new Date(), priority: 0.9 },
     { url: 'https://www.retsklar.dk/blog', lastModified: new Date(), priority: 0.8 },
     { url: 'https://www.retsklar.dk/ressourcer', lastModified: new Date(), priority: 0.7 },
+    { url: 'https://www.retsklar.dk/vaerktoejer/opsigelsesvarsel', lastModified: new Date(), priority: 0.8 },
 
     // Blog posts
     ...blogPosts.map((post) => ({
