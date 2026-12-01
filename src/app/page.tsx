@@ -8,7 +8,10 @@ import { Pricing } from '@/components/landing/Pricing';
 import { Trust } from '@/components/landing/Trust';
 import { FAQ } from '@/components/landing/FAQ';
 import { FinalCTA } from '@/components/landing/FinalCTA';
-import { COMPANY, PRICES, EMAILS, SITE_URL } from '@/config/constants';
+import { PRICES, EMAILS, SITE_URL } from '@/config/constants';
+import { COMPANY } from '@/config/company';
+import { PREMIUM_ENABLED } from '@/config/features';
+import { getFaqs } from '@/config/faq';
 import type { Metadata } from 'next';
 
 // Forsiden skal have sin EGEN canonical: root-layoutet sætter bevidst ingen
@@ -23,7 +26,16 @@ const jsonLd = [
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: COMPANY.name,
+    alternateName: COMPANY.brand,
+    identifier: COMPANY.cvr,
     url: SITE_URL,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: COMPANY.address,
+      postalCode: COMPANY.zip,
+      addressLocality: COMPANY.city,
+      addressCountry: 'DK',
+    },
     contactPoint: {
       '@type': 'ContactPoint',
       email: EMAILS.contact,
@@ -34,7 +46,7 @@ const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: COMPANY.name,
+    name: COMPANY.brand,
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
     url: SITE_URL,
@@ -47,60 +59,27 @@ const jsonLd = [
         priceCurrency: 'DKK',
         url: `${SITE_URL}/helbredstjek`,
       },
-      {
-        '@type': 'Offer',
-        name: 'Premium Rapport',
-        price: PRICES.premium.amount,
-        priceCurrency: 'DKK',
-        url: `${SITE_URL}/helbredstjek`,
-      },
+      ...(PREMIUM_ENABLED
+        ? [
+            {
+              '@type': 'Offer',
+              name: 'Premium Rapport',
+              price: PRICES.premium.amount,
+              priceCurrency: 'DKK',
+              url: `${SITE_URL}/helbredstjek`,
+            },
+          ]
+        : []),
     ],
   },
   {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: 'Hvad er Retsklar?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Retsklar er et juridisk compliance-tjek — en systematisk gennemgang af din virksomheds juridiske status. Vi analyserer GDPR, ansættelsesret, selskabsforhold og kontrakter for at identificere mangler og risici.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Er det juridisk bindende rådgivning?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Nej. Rapporten er et screening-værktøj, der giver et overblik over potentielle juridiske mangler. Den erstatter ikke individuel rådgivning fra en advokat.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Hvad koster det?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: `Du kan starte helt gratis med en mini-scan. Den fulde rapport koster ${PRICES.full.label} som engangsbetaling, og premium med personlig rådgivning koster ${PRICES.premium.label}.`,
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Er mine data sikre?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Ja. Dine data behandles i overensstemmelse med GDPR og opbevares sikkert. Vi deler aldrig dine oplysninger med tredjeparter.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Kan det erstatte en advokat?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Retsklar er designet til at give dig et overblik, så du ved hvor du står. For komplekse juridiske spørgsmål anbefaler vi altid at søge professionel rådgivning.',
-        },
-      },
-    ],
+    mainEntity: getFaqs().map((faq) => ({
+      '@type': 'Question',
+      name: faq.q,
+      acceptedAnswer: { '@type': 'Answer', text: faq.a },
+    })),
   },
 ];
 
@@ -126,3 +105,4 @@ export default function LandingPage() {
     </>
   );
 }
+

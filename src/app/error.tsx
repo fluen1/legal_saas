@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
 
 export default function Error({
   error,
@@ -27,12 +28,12 @@ export default function Error({
           >
             Prøv igen
           </button>
-          <a
+          <Link
             href="/"
             className="rounded-lg border border-deep-blue/20 px-6 py-3 text-sm font-semibold text-deep-blue transition-colors hover:bg-deep-blue/5"
           >
             Gå til forsiden
-          </a>
+          </Link>
         </div>
         {error.digest && (
           <p className="mt-6 text-xs text-text-secondary/60">

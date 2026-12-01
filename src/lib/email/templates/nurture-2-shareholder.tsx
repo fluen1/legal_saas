@@ -26,7 +26,7 @@ export function Nurture2Shareholder({ name, reportId, unsubscribeUrl }: Nurture2
         </Text>
       </div>
       <Text style={{ fontSize: '15px', color: BRAND.text, lineHeight: '1.6' }}>
-        Uden en ejeraftale afgøres alt dette af Selskabslovens baggrundsprincipper (§§ 25-33) — og det er sjældent til din fordel.
+        Uden en ejeraftale afgøres alt dette af selskabslovens almindelige regler og selskabets vedtægter — og det passer sjældent til jeres situation.
       </Text>
       <Text style={{ fontSize: '14px', color: BRAND.text, lineHeight: '1.8' }}>
         En ejeraftale regulerer typisk:<br />

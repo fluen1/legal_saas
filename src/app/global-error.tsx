@@ -42,6 +42,8 @@ export default function GlobalError({
               >
                 Prøv igen
               </button>
+              {/* Rodlayout er væk her: almindeligt link med fuld sideindlæsning er bevidst. */}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
               <a
                 href="/"
                 style={{

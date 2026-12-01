@@ -11,7 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import { isQuestionVisible } from '@/lib/utils/helpers';
-import { LOCAL_STORAGE_KEY } from '@/lib/utils/constants';
+import { LOCAL_STORAGE_KEY, AI_TRANSPARENCY_TEXT } from '@/lib/utils/constants';
 import * as Icons from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -92,7 +92,7 @@ export function WizardShell({ initialStep = 0 }: WizardShellProps) {
     }
   }
 
-  async function handleSubmit(email: string, consentedAt: string) {
+  async function handleSubmit(email: string, consentedAt: string, marketingConsent: boolean) {
     if (submitCalledRef.current) return;
     submitCalledRef.current = true;
     setSubmitting(true);
@@ -111,6 +111,16 @@ export function WizardShell({ initialStep = 0 }: WizardShellProps) {
       }
 
       const data = await res.json();
+
+      // Separat markedsføringssamtykke (kun hvis aktivt afkrydset); fejl her må ikke blokere rapporten
+      if (marketingConsent && data.healthCheckId) {
+        await fetch('/api/consent/marketing', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ healthCheckId: data.healthCheckId, email }),
+        }).catch(() => {});
+      }
+
       localStorage.removeItem(LOCAL_STORAGE_KEY);
       router.push(`/helbredstjek/resultat?id=${data.healthCheckId}`);
     } catch (err) {
@@ -159,6 +169,12 @@ export function WizardShell({ initialStep = 0 }: WizardShellProps) {
         className="mb-8"
         aria-label={`Fremskridt: trin ${currentStep + 1} af ${totalSteps}`}
       />
+
+      {currentStep === 0 && (
+        <p className="mb-4 rounded-lg border border-surface-border bg-white p-3 text-sm text-muted-foreground">
+          {AI_TRANSPARENCY_TEXT}
+        </p>
+      )}
 
       <Card>
         <CardHeader>

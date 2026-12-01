@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Logo } from './Logo';
-import { COMPANY, EMAILS } from '@/config/constants';
+import { EMAILS } from '@/config/constants';
+import { COMPANY, COMPANY_ADDRESS_LINES } from '@/config/company';
 
 export function Footer() {
   return (
@@ -12,7 +13,7 @@ export function Footer() {
             <Logo />
             <p className="mt-4 text-sm leading-relaxed text-text-secondary">
               Retsklar — juridisk compliance-tjek for virksomheder. Få overblik over din
-              compliance-status på under 10 minutter.
+              compliance-status med AI-drevet analyse.
             </p>
           </div>
 
@@ -97,8 +98,9 @@ export function Footer() {
             </h4>
             <ul className="space-y-2.5 text-sm text-text-secondary">
               <li>{EMAILS.contact}</li>
+              <li>{COMPANY.name}</li>
               <li>CVR: {COMPANY.cvr}</li>
-              <li>{COMPANY.address.split(', ').map((part, i) => (
+              <li>{COMPANY_ADDRESS_LINES.map((part, i) => (
                 <span key={i}>{i > 0 && <br />}{part}</span>
               ))}</li>
             </ul>
@@ -107,7 +109,7 @@ export function Footer() {
 
         <div className="mt-10 border-t border-surface-border pt-6">
           <p className="text-center text-xs leading-relaxed text-text-secondary">
-            &copy; {new Date().getFullYear()} Retsklar. Alle rettigheder
+            &copy; {new Date().getFullYear()} {COMPANY.brand} ({COMPANY.name}). Alle rettigheder
             forbeholdes. AI-genererede rapporter erstatter ikke individuel
             juridisk rådgivning.
           </p>

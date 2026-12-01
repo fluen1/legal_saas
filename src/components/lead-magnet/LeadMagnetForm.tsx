@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { CONSENT_TEXTS } from '@/config/consent';
 
 interface LeadMagnetFormProps {
   resource: string;
@@ -11,6 +12,7 @@ export function LeadMagnetForm({ resource, buttonText = 'Download gratis' }: Lea
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [consent, setConsent] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -23,7 +25,7 @@ export function LeadMagnetForm({ resource, buttonText = 'Download gratis' }: Lea
       const res = await fetch(`/api/lead-magnet/${resource}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, name, consentedAt: new Date().toISOString() }),
+        body: JSON.stringify({ email, name, consentedAt: new Date().toISOString(), marketingConsent }),
       });
 
       if (!res.ok) {
@@ -92,11 +94,24 @@ export function LeadMagnetForm({ resource, buttonText = 'Download gratis' }: Lea
           required
         />
         <label htmlFor="lm-consent" className="text-xs leading-snug text-text-secondary">
-          Jeg accepterer at min email bruges til at sende ressourcen og relaterede tips.
+          Jeg accepterer at min email bruges til at sende ressourcen.
           Læs vores{' '}
           <a href="/privatlivspolitik" target="_blank" className="underline hover:text-text-primary">
             privatlivspolitik
           </a>.
+        </label>
+      </div>
+
+      <div className="flex items-start gap-2">
+        <input
+          id="lm-marketing"
+          type="checkbox"
+          checked={marketingConsent}
+          onChange={(e) => setMarketingConsent(e.target.checked)}
+          className="mt-1 size-4 rounded border-surface-border text-deep-blue focus:ring-deep-blue"
+        />
+        <label htmlFor="lm-marketing" className="text-xs leading-snug text-text-secondary">
+          {CONSENT_TEXTS.marketing}
         </label>
       </div>
 
@@ -113,7 +128,7 @@ export function LeadMagnetForm({ resource, buttonText = 'Download gratis' }: Lea
       </button>
 
       <p className="text-xs text-text-secondary">
-        Vi sender aldrig spam. Du kan afmelde dig når som helst.
+        Du får kun markedsføring, hvis du har sagt ja ovenfor.
       </p>
     </form>
   );
