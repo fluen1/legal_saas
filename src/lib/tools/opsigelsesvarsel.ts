@@ -76,7 +76,7 @@ export type OpsigelsesvarselResultat =
 // Kalenderhjælpere (rene heltal, ingen tidszone)
 // ---------------------------------------------------------------------------
 
-interface Ymd {
+export interface Ymd {
   y: number;
   m: number; // 1-12
   d: number;
@@ -177,20 +177,40 @@ export function formatDanskDato(iso: string): string {
 // Regler
 // ---------------------------------------------------------------------------
 
+/** Trin i arbejdsgiverens varsel: fra hvilken anciennitet (i måneder) varslet gælder. */
+const VARSEL_TRIN: ReadonlyArray<{ fraMaaneder: number; varsel: 1 | 3 | 4 | 5 | 6 }> = [
+  { fraMaaneder: 0, varsel: 1 }, // § 2, stk. 2, nr. 1: de første 6 måneder
+  { fraMaaneder: 6, varsel: 3 }, // § 2, stk. 2, nr. 2: efter 6 måneders ansættelse
+  { fraMaaneder: 36, varsel: 4 }, // § 2, stk. 3: +1 md. efter 3 år
+  { fraMaaneder: 72, varsel: 5 }, // efter 6 år
+  { fraMaaneder: 108, varsel: 6 }, // efter 9 år (højst 6 md.)
+];
+
+export interface VarselMaaneder {
+  maaneder: 1 | 3 | 4 | 5 | 6;
+  fratraedelse: Ymd;
+  /** Sandt hvis stk. 7 hævede varslet til næste trin (fratræden ville ellers falde efter trinnets udløb). */
+  haevetAfStk7: boolean;
+}
+
 /**
- * Arbejdsgiverens varsel i måneder efter § 2, stk. 2 og 3.
- * Stk. 2: 1 md. de første 6 måneder, derefter 3 md. Stk. 3: +1 md. for hvert
- * tredje ansættelsesår, højst 6 md. Da varslet (jf. stk. 7) skal kunne udløbe
- * inden for ansættelsesperioden, regnes trinnene ved opsigelsen som 2 år 9 md.
- * (4 md.), 5 år 8 md. (5 md.) og 8 år 7 md. (6 md.) - dvs. 3, 6 og 9 års
- * anciennitet fratrukket det varsel, der ellers ville gælde.
+ * Arbejdsgiverens varsel efter § 2, stk. 2, 3 og 7.
+ * Stk. 7: opsigelsen må ske så betids, at fratræden med det for en ansættelsesperiode
+ * givne varsel kan ske inden periodens udløb. Hvis fratræden med trinnets varsel falder
+ * efter trinnets sidste dag (6 måneder, 3, 6 eller 9 år fra ansættelsesdatoen, minus 1 dag),
+ * gælder næste trins varsel. Gentages, til varslet er stabilt.
  */
-export function varselMaanederForAnciennitet(anciennitetMaaneder: number): 1 | 3 | 4 | 5 | 6 {
-  if (anciennitetMaaneder < 6) return 1;
-  if (anciennitetMaaneder < 33) return 3; // under 2 år 9 md.
-  if (anciennitetMaaneder < 68) return 4; // under 5 år 8 md.
-  if (anciennitetMaaneder < 103) return 5; // under 8 år 7 md.
-  return 6;
+export function beregnVarsel(ansat: Ymd, opsagt: Ymd): VarselMaaneder {
+  const start = (i: number) => addMonths(ansat, VARSEL_TRIN[i].fraMaaneder);
+  let i = 0;
+  while (i + 1 < VARSEL_TRIN.length && compare(opsagt, start(i + 1)) >= 0) i += 1;
+  const foerste = i;
+  let fratraedelse = endOfMonthAfter(opsagt, VARSEL_TRIN[i].varsel);
+  while (i + 1 < VARSEL_TRIN.length && compare(fratraedelse, addDays(start(i + 1), -1)) > 0) {
+    i += 1;
+    fratraedelse = endOfMonthAfter(opsagt, VARSEL_TRIN[i].varsel);
+  }
+  return { maaneder: VARSEL_TRIN[i].varsel, fratraedelse, haevetAfStk7: i !== foerste };
 }
 
 const KILDE_LOV: Kilde = {
@@ -219,7 +239,7 @@ export function beregnOpsigelsesvarsel(input: OpsigelsesvarselInput): Opsigelses
     return {
       status: 'gaelder-muligvis-ikke',
       besked:
-        'Funktionærloven gælder muligvis ikke for dig. Om du er funktionær afhænger af arbejdets art (kontor, handel, teknisk bistand eller ledelse) og af, at du har mere end 8 timer om ugen og er underlagt arbejdsgiverens instruktioner. Så længe det ikke er afklaret, kan varslet ikke beregnes her. Din kontrakt eller overenskomst kan have andre regler.',
+        'Funktionærloven gælder muligvis ikke for medarbejderen. Om en medarbejder er funktionær afhænger af arbejdets art (kontor, handel, teknisk bistand eller ledelse) og af, at vedkommende arbejder mere end 8 timer om ugen og er underlagt arbejdsgiverens instruktioner. Så længe det ikke er afklaret, kan varslet ikke beregnes her. Kontrakt eller overenskomst kan have andre regler.',
       kilder: [{ paragraf: '§ 1', tekst: 'Hvem der er funktionærer, og lovens anvendelsesområde (§ 1, stk. 1-3).' }],
     };
   }
@@ -233,14 +253,16 @@ export function beregnOpsigelsesvarsel(input: OpsigelsesvarselInput): Opsigelses
   let varselDage: number | null = null;
   let fratraedelse: Ymd;
 
-  const proeveEnd = addMonths(ansat, 3);
-  const normalMaaneder = varselMaanederForAnciennitet(maanederAnciennitet);
+  // Prøvetidens sidste dag: 3 måneder fra ansættelsesdatoen, minus 1 dag.
+  const proeveSidsteDag = addDays(addMonths(ansat, 3), -1);
+  const normal = beregnVarsel(ansat, opsagt);
   let proeveBrugt = false;
+  const iProevetid = !!input.proevetidAftalt && compare(opsagt, proeveSidsteDag) <= 0;
 
-  if (input.proevetidAftalt && compare(opsagt, proeveEnd) < 0) {
+  if (iProevetid) {
     const fratraedeProeve = addDays(opsagt, 14);
     // § 2, stk. 5: forholdet må ikke vedvare ud over 3 måneder.
-    if (compare(fratraedeProeve, proeveEnd) <= 0) {
+    if (compare(fratraedeProeve, proeveSidsteDag) <= 0) {
       proeveBrugt = true;
       varselMaaneder = 0;
       varselDage = 14;
@@ -250,8 +272,8 @@ export function beregnOpsigelsesvarsel(input: OpsigelsesvarselInput): Opsigelses
         tekst: 'Ansat på prøve, og forholdet vedvarer ikke ud over 3 måneder: mindst 14 dages varsel. Arbejdsgiveren skal kunne godtgøre aftalen om prøve.',
       });
     } else {
-      varselMaaneder = normalMaaneder;
-      fratraedelse = endOfMonthAfter(opsagt, varselMaaneder);
+      varselMaaneder = normal.maaneder;
+      fratraedelse = normal.fratraedelse;
       advarsler.push({
         niveau: 'info',
         paragraf: '§ 2, stk. 5',
@@ -260,11 +282,19 @@ export function beregnOpsigelsesvarsel(input: OpsigelsesvarselInput): Opsigelses
       });
     }
   } else {
-    varselMaaneder = normalMaaneder;
-    fratraedelse = endOfMonthAfter(opsagt, varselMaaneder);
+    varselMaaneder = normal.maaneder;
+    fratraedelse = normal.fratraedelse;
   }
 
   if (!proeveBrugt) {
+    if (normal.haevetAfStk7) {
+      advarsler.push({
+        niveau: 'info',
+        paragraf: '§ 2, stk. 7',
+        tekst:
+          'Efter § 2, stk. 7 skal opsigelsen ske så betids, at fratræden kan ske inden udløbet af den ansættelsesperiode, varslet hører til. Fratræden med det korte varsel ville falde efter periodens udløb, så det næste trins længere varsel er brugt.',
+      });
+    }
     kilder.push({
       paragraf: varselMaaneder === 1 ? '§ 2, stk. 2, nr. 1' : '§ 2, stk. 2, nr. 2 og stk. 3',
       tekst:
@@ -288,30 +318,31 @@ export function beregnOpsigelsesvarsel(input: OpsigelsesvarselInput): Opsigelses
     tekst:
       'Funktionærens egen opsigelse: 1 måneds varsel til ophør ved en måneds udgang. Længere varsel kan kun aftales skriftligt, hvis arbejdsgiverens varsel forlænges tilsvarende.',
   });
-  if (input.proevetidAftalt && compare(opsagt, proeveEnd) < 0) {
+  if (iProevetid) {
     advarsler.push({
       niveau: 'info',
       paragraf: '§ 2, stk. 6',
       tekst:
-        'Ved prøveansættelse fastsætter loven ikke et bestemt varsel for din egen opsigelse (kun at 1 måneds-reglen ikke gælder). Se kontrakten for dit varsel.',
+        'Ved prøveansættelse fastsætter loven ikke et bestemt varsel for medarbejderens egen opsigelse (kun at 1 måneds-reglen ikke gælder). Se kontrakten for medarbejderens varsel.',
     });
   }
 
   // --- Fratrædelsesgodtgørelse (§ 2 a) ---------------------------------------
-  const aarVedFratraeden = fullYearsBetween(ansat, fratraedelse);
+  // Fratrædelsesdagen er den sidste ansættelsesdag, så anciennitet måles inklusiv den dag.
+  const aarVedFratraeden = fullYearsBetween(ansat, addDays(fratraedelse, 1));
   let godtgoerelse: 0 | 1 | 3 = 0;
   if (aarVedFratraeden >= 17) godtgoerelse = 3;
   else if (aarVedFratraeden >= 12) godtgoerelse = 1;
   if (godtgoerelse > 0) {
     kilder.push({
       paragraf: '§ 2 a, stk. 1',
-      tekst: `Uafbrudt ansættelse i 12 eller 17 år ved fratræden giver ret til henholdsvis 1 og 3 måneders løn ved fratræden. Beregningen viser ${godtgoerelse} ${godtgoerelse === 1 ? 'måneds' : 'måneders'} løn.`,
+      tekst: `Uafbrudt ansættelse i 12 eller 17 år ved fratræden giver ret til henholdsvis 1 og 3 måneders løn ved fratræden. Vejledende skøn: ${godtgoerelse} ${godtgoerelse === 1 ? 'måneds' : 'måneders'} løn.`,
     });
     advarsler.push({
       niveau: 'vurdering',
       paragraf: '§ 2 a',
       tekst:
-        'Fratrædelsesgodtgørelse kræver uafbrudt ansættelse, og der kan gælde undtagelser (fx i forhold til pension). Kontrollér lovteksten eller få en vurdering.',
+        'Fratrædelsesgodtgørelse efter § 2 a forudsætter, at medarbejderen har været uafbrudt beskæftiget i samme virksomhed, og at medarbejderen opsiges (eller uberettiget bortvises, stk. 2). Beløbet er et vejledende skøn. Kontrollér, at ansættelsen er uafbrudt, og få en vurdering ved tvivl.',
     });
   }
 
@@ -323,7 +354,7 @@ export function beregnOpsigelsesvarsel(input: OpsigelsesvarselInput): Opsigelses
       fratraedelsesdato: formatIso(endOfMonthAfter(opsagt, 1)),
       paragraf: '§ 5, stk. 2',
       tekst:
-        'Din kontrakt indeholder en 120-dages-regel. Hvis betingelserne er opfyldt (skriftlig aftale, løn under sygdom i i alt 120 dage inden for 12 på hinanden følgende måneder, og opsigelsen sker i umiddelbar tilknytning til de 120 dage, mens du endnu er syg), kan varslet være 1 måned til fratræden ved en måneds udgang. Her beregnes ikke, om betingelserne er opfyldt.',
+        'Kontrakten indeholder en 120-dages-regel. Hvis betingelserne er opfyldt (skriftlig aftale, løn under sygdom i i alt 120 dage inden for 12 på hinanden følgende måneder, og opsigelsen sker i umiddelbar tilknytning til de 120 dage, mens medarbejderen endnu er syg), kan varslet være 1 måned til fratræden ved en måneds udgang. Her beregnes ikke, om betingelserne er opfyldt.',
     };
     kilder.push({
       paragraf: '§ 5, stk. 2',
@@ -341,13 +372,13 @@ export function beregnOpsigelsesvarsel(input: OpsigelsesvarselInput): Opsigelses
     advarsler.push({
       niveau: 'vurdering',
       paragraf: '§ 2 b',
-      tekst: `Hvis opsigelsen ikke er rimeligt begrundet i din eller virksomhedens forhold, kan du have krav på godtgørelse (ved din anciennitet højst ${maks}). Om opsigelsen er rimeligt begrundet kræver en konkret vurdering og beregnes ikke her.`,
+      tekst: `Hvis opsigelsen ikke er rimeligt begrundet i medarbejderens eller virksomhedens forhold, kan medarbejderen have krav på godtgørelse (ved medarbejderens anciennitet højst ${maks}). Om opsigelsen er rimeligt begrundet kræver en konkret vurdering og beregnes ikke her.`,
     });
     if (input.alder === undefined) {
       advarsler.push({
         niveau: 'info',
         paragraf: '§ 2 b, stk. 1',
-        tekst: 'Alder er ikke oplyst. Er du fyldt 30 år ved opsigelsen, kan godtgørelsen efter § 2 b udgøre op til 3 måneders løn.',
+        tekst: 'Alder er ikke oplyst. Er medarbejderen fyldt 30 år ved opsigelsen, kan godtgørelsen efter § 2 b udgøre op til 3 måneders løn.',
       });
     }
   }
@@ -358,7 +389,7 @@ export function beregnOpsigelsesvarsel(input: OpsigelsesvarselInput): Opsigelses
       niveau: 'vurdering',
       paragraf: '§ 7, stk. 4',
       tekst:
-        'Graviditet eller barsel: opsigelse under graviditet eller barsel kræver en konkret vurdering. Efter funktionærloven har du ret til fuld løn i opsigelsesperioden, hvis du opsiges inden barselorlovens begyndelse eller under barselperioden (§ 7, stk. 4). Der kan gælde yderligere beskyttelse, som ikke er beregnet her.',
+        'Graviditet eller barsel: opsigelse under graviditet eller barsel kræver en konkret vurdering. Efter funktionærloven har medarbejderen ret til fuld løn i opsigelsesperioden, hvis hun opsiges inden barselorlovens begyndelse eller i perioden med halv løn efter § 7, stk. 2 (§ 7, stk. 4). Der kan gælde yderligere beskyttelse, som ikke er beregnet her.',
     });
   }
   if (sb.tillidsrepraesentant) {

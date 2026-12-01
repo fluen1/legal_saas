@@ -8,7 +8,7 @@ import {
   fullMonthsBetween,
   parseIso,
   todayCopenhagen,
-  varselMaanederForAnciennitet,
+  beregnVarsel,
   type OpsigelsesvarselInput,
 } from './opsigelsesvarsel';
 
@@ -21,21 +21,34 @@ function ok(partial: Partial<OpsigelsesvarselInput> & Pick<OpsigelsesvarselInput
 // [beskrivelse, ansat, opsagt, varselMdr, fratraedelse]
 const varselTabel: Array<[string, string, string, number, string]> = [
   ['første 6 mdr., midt i måneden', '2024-01-01', '2024-03-15', 1, '2024-04-30'],
-  ['sidste dag før 6 måneder', '2024-01-01', '2024-06-30', 1, '2024-07-31'],
+  ['måned 5 (sidste dag): 1 md. udløber inden for de 6 mdr.', '2024-01-01', '2024-05-31', 1, '2024-06-30'],
+  ['måned 6 (første dag): stk. 7 giver 3 md.', '2024-01-01', '2024-06-01', 3, '2024-09-30'],
+  ['måned 6 (sidste dag): stk. 7 giver 3 md.', '2024-01-01', '2024-06-30', 3, '2024-09-30'],
   ['præcis 6 måneder', '2024-01-01', '2024-07-01', 3, '2024-10-31'],
   ['dag efter 6 måneder', '2024-01-01', '2024-07-02', 3, '2024-10-31'],
-  ['ansat 31. jan., 6 mdr. ikke nået 30. jul.', '2024-01-31', '2024-07-30', 1, '2024-08-31'],
+  ['ansat 31. jan., opsagt 30. jun.: 1 md. (31. jul.) ligger efter de 6 mdr. (30. jul.)', '2024-01-31', '2024-06-30', 3, '2024-09-30'],
+  ['ansat 31. jan., opsagt 31. maj: 1 md. (30. jun.) inden for de 6 mdr.', '2024-01-31', '2024-05-31', 1, '2024-06-30'],
+  ['ansat 31. jan., opsagt 30. jul.: efter 6 mdr.', '2024-01-31', '2024-07-30', 3, '2024-10-31'],
+  ['ansat midt i måneden, opsagt 31. maj: 1 md. udløber 30. jun.', '2024-01-15', '2024-05-31', 1, '2024-06-30'],
+  ['ansat midt i måneden, opsagt 1. jun.: 1 md. (30. jun.) ville nå 31. jul. efter de 6 mdr. (14. jul.)', '2024-01-15', '2024-06-01', 3, '2024-09-30'],
+  ['ansat midt i måneden, opsagt 14. maj', '2024-01-15', '2024-05-14', 1, '2024-06-30'],
   ['ansat 31. jan., 6 mdr. nået 31. jul.', '2024-01-31', '2024-07-31', 3, '2024-10-31'],
   ['skudår: ansat 31. aug., 6 mdr. præcis 29. feb.', '2023-08-31', '2024-02-29', 3, '2024-05-31'],
-  ['skudår: ansat 31. aug., dagen før 6 mdr.', '2023-08-31', '2024-02-28', 1, '2024-03-31'],
+  ['skudår: ansat 31. aug., dagen før 6 mdr.', '2023-08-31', '2024-02-28', 3, '2024-05-31'],
   ['ikke skudår: ansat 31. aug., 6 mdr. præcis 28. feb.', '2022-08-31', '2023-02-28', 3, '2023-05-31'],
   ['opsagt samme dag som ansat', '2024-05-15', '2024-05-15', 1, '2024-06-30'],
   ['ca. 1 år', '2023-03-10', '2024-04-20', 3, '2024-07-31'],
   ['2 år 8 mdr. 29 dage (under grænsen)', '2022-01-01', '2024-09-30', 3, '2024-12-31'],
   ['præcis 2 år 9 mdr.', '2022-01-01', '2024-10-01', 4, '2025-02-28'],
   ['over 2 år 9 mdr., sidste dag i måneden', '2022-01-01', '2024-10-31', 4, '2025-02-28'],
-  ['2 år 9 mdr. med ansættelsesdato 31., dagen før', '2022-03-31', '2024-12-30', 3, '2025-03-31'],
-  ['2 år 9 mdr. med ansættelsesdato 31., præcis (klippet til 31. dec.)', '2022-03-31', '2024-12-31', 4, '2025-04-30'],
+  ['3-års-grænsen ved ansættelsesdato 31.: 3 md. (31. mar.) ligger efter udløbet 30. mar.', '2022-03-31', '2024-12-30', 4, '2025-04-30'],
+  ['ansat 1. i måneden, opsagt 30. sep. før 3 år: 3 md. udløber 31. dec.', '2022-01-01', '2024-09-30', 3, '2024-12-31'],
+  ['ansat midt i måneden, 3-års-trin: opsagt 15. okt. giver 4 md.', '2022-01-15', '2024-10-15', 4, '2025-02-28'],
+  ['ansat midt i måneden, 3-års-trin: opsagt 14. sep. giver 3 md.', '2022-01-15', '2024-09-14', 3, '2024-12-31'],
+  ['ansat midt i måneden, 6-års-trin: opsagt 1. sep. giver 5 md.', '2018-01-15', '2023-09-01', 5, '2024-02-29'],
+  ['ansat midt i måneden, 6-års-trin: opsagt 31. aug. giver 4 md.', '2018-01-15', '2023-08-31', 4, '2023-12-31'],
+  ['ansat midt i måneden, 9-års-trin: opsagt 1. aug. giver 6 md.', '2015-01-15', '2023-08-01', 6, '2024-02-29'],
+  ['ansat midt i måneden, 9-års-trin: opsagt 31. jul. giver 5 md.', '2015-01-15', '2023-07-31', 5, '2023-12-31'],
   ['5 år 7 mdr. 30 dage (under grænsen)', '2020-01-01', '2025-08-31', 4, '2025-12-31'],
   ['præcis 5 år 8 mdr.', '2020-01-01', '2025-09-01', 5, '2026-02-28'],
   ['5 år 8 mdr. + 1 dag', '2020-01-01', '2025-09-02', 5, '2026-02-28'],
@@ -93,10 +106,24 @@ describe('prøvetid (§ 2, stk. 5)', () => {
     expect(res.fratraedelsesdato).toBe('2024-03-31');
   });
 
-  it('14 dage slutter præcis på prøvetidens sidste dag', () => {
-    const res = ok({ ansaettelsesdato: '2024-01-10', opsigelsesdato: '2024-03-27', proevetidAftalt: true });
+  it('14 dage slutter præcis på prøvetidens sidste dag (9. apr.)', () => {
+    const res = ok({ ansaettelsesdato: '2024-01-10', opsigelsesdato: '2024-03-26', proevetidAftalt: true });
     expect(res.varselDage).toBe(14);
-    expect(res.fratraedelsesdato).toBe('2024-04-10');
+    expect(res.fratraedelsesdato).toBe('2024-04-09');
+  });
+
+  it('14 dage slutter dagen efter prøvetidens sidste dag: almindeligt varsel', () => {
+    const res = ok({ ansaettelsesdato: '2024-01-10', opsigelsesdato: '2024-03-27', proevetidAftalt: true });
+    expect(res.varselDage).toBeNull();
+    expect(res.varselMaaneder).toBe(1);
+    expect(res.fratraedelsesdato).toBe('2024-04-30');
+  });
+
+  it('opsagt på prøvetidens sidste dag (9. apr.) falder tilbage; 10. apr. er uden for prøvetid', () => {
+    const sidste = ok({ ansaettelsesdato: '2024-01-10', opsigelsesdato: '2024-04-09', proevetidAftalt: true });
+    expect(sidste.varselDage).toBeNull();
+    const efter = ok({ ansaettelsesdato: '2024-01-10', opsigelsesdato: '2024-04-10', proevetidAftalt: true });
+    expect(efter.advarsler.some((a) => a.paragraf === '§ 2, stk. 5')).toBe(false);
   });
 
   it('14 dage ville slutte efter prøvetiden: almindeligt varsel og advarsel', () => {
@@ -146,8 +173,11 @@ describe('medarbejderens varsel (§ 2, stk. 6)', () => {
 
 describe('fratrædelsesgodtgørelse (§ 2 a)', () => {
   it.each([
-    ['11 år og 11 mdr. ved fratræden', '2011-03-01', '2022-08-15', 0],
-    ['præcis 12 år ved fratræden', '2010-09-01', '2022-08-15', 1],
+    ['præcis 12 år: ansat 1. mar. 2011, fratræden 28. feb. 2023', '2011-03-01', '2022-08-31', 1],
+    ['12 år minus 1 dag: ansat 2. mar. 2011, fratræden 28. feb. 2023', '2011-03-02', '2022-08-31', 0],
+    ['præcis 17 år: ansat 1. mar. 2006, fratræden 28. feb. 2023', '2006-03-01', '2022-08-31', 3],
+    ['17 år minus 1 dag: ansat 2. mar. 2006, fratræden 28. feb. 2023', '2006-03-02', '2022-08-31', 1],
+    ['12½ år', '2010-09-01', '2022-08-15', 1],
     ['12 år, klart over', '2010-01-01', '2022-02-10', 1],
     ['16 år', '2006-01-01', '2022-02-10', 1],
     ['17 år ved fratræden', '2005-01-01', '2022-02-10', 3],
@@ -157,6 +187,13 @@ describe('fratrædelsesgodtgørelse (§ 2 a)', () => {
     const res = ok({ ansaettelsesdato: ansat, opsigelsesdato: opsagt });
     expect(res.fratraedelsesgodtgoerelseMaaneder).toBe(forventet);
     if (forventet > 0) expect(res.kilder.map((k) => k.paragraf)).toContain('§ 2 a, stk. 1');
+  });
+
+  it('advarslen nævner ikke pensionsundtagelser, men kræver uafbrudt ansættelse', () => {
+    const res = ok({ ansaettelsesdato: '2000-01-01', opsigelsesdato: '2020-06-15' });
+    const a = res.advarsler.find((x) => x.paragraf === '§ 2 a');
+    expect(a?.tekst).not.toContain('pension');
+    expect(a?.tekst).toContain('uafbrudt');
   });
 });
 
@@ -226,7 +263,7 @@ describe('advarsler', () => {
   it('alle paragrafhenvisninger er fra den kendte, kontrollerede liste', () => {
     const tilladt = new Set([
       '§ 2, stk. 5', '§ 2, stk. 6', '§ 2 a', '§ 2 b', '§ 2 b, stk. 1', '§ 2 a, stk. 1',
-      '§ 5, stk. 1', '§ 5, stk. 2', '§ 7, stk. 4', '§ 21, stk. 1',
+      '§ 2, stk. 7', '§ 5, stk. 1', '§ 5, stk. 2', '§ 7, stk. 4', '§ 21, stk. 1',
     ]);
     const res = ok({
       ansaettelsesdato: '2000-01-01',
@@ -277,11 +314,14 @@ describe('validering', () => {
 });
 
 describe('datohjælpere', () => {
-  it('varselMaanederForAnciennitet: grænser', () => {
-    const tabel: Array<[number, number]> = [
-      [0, 1], [5, 1], [6, 3], [32, 3], [33, 4], [67, 4], [68, 5], [102, 5], [103, 6], [300, 6],
-    ];
-    for (const [mdr, forventet] of tabel) expect(varselMaanederForAnciennitet(mdr)).toBe(forventet);
+  it('beregnVarsel: stk. 7 hæver varslet og markerer det', () => {
+    const ansat = { y: 2024, m: 1, d: 1 };
+    const hævet = beregnVarsel(ansat, { y: 2024, m: 6, d: 1 });
+    expect(hævet.maaneder).toBe(3);
+    expect(hævet.haevetAfStk7).toBe(true);
+    const ikke = beregnVarsel(ansat, { y: 2024, m: 5, d: 31 });
+    expect(ikke.maaneder).toBe(1);
+    expect(ikke.haevetAfStk7).toBe(false);
   });
 
   it('addMonths klipper til månedens sidste dag', () => {

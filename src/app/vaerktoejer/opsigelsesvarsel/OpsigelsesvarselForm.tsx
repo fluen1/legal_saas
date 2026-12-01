@@ -28,7 +28,7 @@ export function OpsigelsesvarselForm() {
   const uid = useId();
   const [ansat, setAnsat] = useState('');
   const [opsagt, setOpsagt] = useState(() => todayCopenhagen());
-  const [funktionaer, setFunktionaer] = useState<Funktionaer>('ja');
+  const [funktionaer, setFunktionaer] = useState<Funktionaer | null>(null);
   const [proeve, setProeve] = useState(false);
   const [dage120, setDage120] = useState(false);
   const [alder, setAlder] = useState('');
@@ -39,6 +39,10 @@ export function OpsigelsesvarselForm() {
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (funktionaer === null) {
+      setResultat({ status: 'fejl', fejl: ['Vælg, om medarbejderen er funktionær (Ja, Nej eller Ved ikke), før varslet kan beregnes.'] });
+      return;
+    }
     const alderTal = alder.trim() === '' ? undefined : Number(alder);
     setResultat(
       beregnOpsigelsesvarsel({
@@ -68,7 +72,7 @@ export function OpsigelsesvarselForm() {
         </div>
 
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">Er du funktionær?</legend>
+          <legend className="text-sm font-medium">Er medarbejderen funktionær?</legend>
           <div className="flex flex-wrap gap-4">
             {FUNKTIONAER_VALG.map((v) => (
               <label key={v.value} className="flex items-center gap-2 text-sm">
@@ -84,13 +88,13 @@ export function OpsigelsesvarselForm() {
             ))}
           </div>
           <p className="text-sm text-gray-600">
-            Funktionær er typisk kontor-, handels-, tekniske og ledende medarbejdere, der arbejder mere end 8 timer om
-            ugen (funktionærlovens § 1).
+            Funktionærer er typisk kontor-, handels-, tekniske og ledende medarbejdere, der arbejder mere end 8 timer om
+            ugen (funktionærlovens § 1). Er du i tvivl, så vælg Ved ikke.
           </p>
         </fieldset>
 
         <div className="space-y-2">
-          <Label htmlFor={`${uid}-alder`}>Alder ved opsigelsen (valgfri)</Label>
+          <Label htmlFor={`${uid}-alder`}>Medarbejderens alder ved opsigelsen (valgfri)</Label>
           <Input
             id={`${uid}-alder`}
             type="number"
@@ -137,7 +141,7 @@ export function OpsigelsesvarselForm() {
       <div aria-live="polite">
         {resultat?.status === 'fejl' && (
           <div role="alert" className="rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-900">
-            <p className="font-medium">Tjek dine oplysninger</p>
+            <p className="font-medium">Tjek oplysningerne</p>
             <ul className="mt-2 list-disc pl-5">
               {resultat.fejl.map((f) => (
                 <li key={f}>{f}</li>
@@ -175,7 +179,7 @@ export function OpsigelsesvarselForm() {
               </div>
 
               <div>
-                <p className="font-medium">Hvis du selv opsiger</p>
+                <p className="font-medium">Hvis medarbejderen selv opsiger</p>
                 <p>
                   {maanederTekst(resultat.medarbejdersVarselMaaneder)} til udgangen af en måned: fratræden{' '}
                   {formatDanskDato(resultat.medarbejdersFratraedelsesdato)} (§ 2, stk. 6).
@@ -186,8 +190,8 @@ export function OpsigelsesvarselForm() {
                 <div>
                   <p className="font-medium">Fratrædelsesgodtgørelse</p>
                   <p>
-                    Beregningen viser {resultat.fratraedelsesgodtgoerelseMaaneder === 1 ? '1 måneds' : `${resultat.fratraedelsesgodtgoerelseMaaneder} måneders`} løn ved fratræden
-                    (§ 2 a).
+                    Vejledende skøn: {resultat.fratraedelsesgodtgoerelseMaaneder === 1 ? '1 måneds' : `${resultat.fratraedelsesgodtgoerelseMaaneder} måneders`} løn ved fratræden
+                    (§ 2 a), hvis ansættelsen har været uafbrudt og medarbejderen opsiges.
                   </p>
                 </div>
               )}
