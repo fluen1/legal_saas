@@ -113,7 +113,8 @@ Disse fejl rettes nu, uanset positioneringen:
 
 ## Åbne ejerbeslutninger
 
-- Skal juristen stå med navn og foto på siden? Og hvordan forholder HR-fokus sig til bibeskæftigelse hos arbejdsgiveren og til ansvarsforsikring?
+- Afgjort 1/12: juristen står med navn (Philip Birkenborg Andersen, cand.merc.(jur.), Aarhus Universitet), uden foto.
+- Åbent: hvordan HR-fokus forholder sig til bibeskæftigelse hos arbejdsgiveren og til ansvarsforsikring.
 - Den registrerede CVR-adresse er reklamebeskyttet. Den vises nu som virksomhedens adresse, fordi e-handelsloven kræver en geografisk adresse.
 - Philip skal godkende dækningskataloget juridisk.
 - Hvilke partnere vil Philip selv kontakte, og i hvilket tempo?
