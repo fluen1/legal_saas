@@ -17,25 +17,25 @@ export function Nurture3Value({ name, reportId, issueCount, unsubscribeUrl }: Nu
         {greeting},
       </Text>
       <Text style={{ fontSize: '15px', color: BRAND.text, lineHeight: '1.6' }}>
-        Vi fandt {issueCount} problemområder i din virksomhed. Her er hvad den fulde rapport viser dig — og hvad andre virksomhedsejere brugte den til:
+        Vi fandt {issueCount} problemområder i din virksomhed. Her er hvad den fulde rapport viser dig. De to eksempler nedenfor er illustrative og ikke ægte kundecases:
       </Text>
 
       {/* Eksempler */}
       <div style={{ backgroundColor: '#F0FDF4', borderRadius: '6px', padding: '16px 20px', margin: '16px 0' }}>
         <Text style={{ fontWeight: 'bold', color: BRAND.green, fontSize: '13px', marginTop: 0, marginBottom: '8px' }}>
-          EKSEMPEL — IT-konsulent, 8 ansatte
+          Eksempel (illustrativt) — IT-konsulent, 8 ansatte
         </Text>
         <Text style={{ color: BRAND.text, fontSize: '13px', lineHeight: '1.6', margin: 0 }}>
-          Opdagede manglende ansættelsesbevis for 3 medarbejdere (ansættelsesbevisloven § 3). Fik udstedt korrekte beviser inden en planlagt revision.
+          En virksomhed kunne opdage, at 3 medarbejdere mangler ansættelsesbevis (ansættelsesbevisloven § 3) og få udstedt korrekte beviser i tide.
         </Text>
       </div>
 
       <div style={{ backgroundColor: '#EFF6FF', borderRadius: '6px', padding: '16px 20px', margin: '16px 0' }}>
         <Text style={{ fontWeight: 'bold', color: BRAND.accent, fontSize: '13px', marginTop: 0, marginBottom: '8px' }}>
-          EKSEMPEL — E-commerce startup, 3 ejere
+          Eksempel (illustrativt) — E-commerce startup, 3 ejere
         </Text>
         <Text style={{ color: BRAND.text, fontSize: '13px', lineHeight: '1.6', margin: 0 }}>
-          Manglende handelsvilkår og fortrydelsesretsformular (købelovens § 24a). Tilpassede inden første store kampagne.
+          En virksomhed kunne opdage, at handelsvilkår og oplysninger om fortrydelsesret mangler ved salg til forbrugere, og rette det inden en større kampagne.
         </Text>
       </div>
 

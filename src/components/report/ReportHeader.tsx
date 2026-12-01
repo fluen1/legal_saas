@@ -1,7 +1,7 @@
 'use client';
 
 import { ScoreLevel } from '@/types/report';
-import { SCORE_COLORS, SCORE_LABELS } from '@/lib/utils/constants';
+import { SCORE_COLORS, SCORE_LABELS, AI_TRANSPARENCY_TEXT } from '@/lib/utils/constants';
 
 interface ReportHeaderProps {
   overallScore: ScoreLevel;
@@ -44,6 +44,7 @@ export function ReportHeader({ overallScore, scoreExplanation, issueCount }: Rep
         <p className="mt-1 text-sm text-text-secondary">
           Juridisk compliance-tjek for din virksomhed
         </p>
+        <p className="mt-1 text-xs text-text-secondary">{AI_TRANSPARENCY_TEXT}</p>
 
         {/* Score explanation */}
         <p className="mt-4 max-w-lg text-base leading-relaxed text-text-secondary">

@@ -17,21 +17,22 @@ og Facebook Pixel. Ingen cookiebanner. Ingen privatlivspolitik på hjemmesiden.
 
 Trin 2 — LOVGRUNDLAG: GDPR art. 6 stk. 1 litra a kræver samtykke til databehandling.
 GDPR art. 13 kræver at du informerer besøgende om hvordan du bruger deres data.
-Cookiebekendtgørelsen § 4 kræver samtykke FØR cookies sættes.
+Cookiebekendtgørelsen § 3 kræver samtykke FØR cookies sættes.
 
 Trin 3 — OPSLAG:
 → lookup_law("cookiebekendtgoerelsen", "§§ 3-5")
-→ lookup_law("databeskyttelsesloven", "§§ 5-7")
 
 Trin 4 — ANALYSE: Din webshop bruger Google Analytics og Facebook Pixel,
-som begge sætter cookies på dine besøgendes enheder. Cookiebekendtgørelsen § 4
+som begge sætter cookies på dine besøgendes enheder. Cookiebekendtgørelsen § 3
 kræver at du får samtykke FØR disse cookies sættes — men du har ingen
 cookiebanner, så samtykket mangler. Derudover har du ingen privatlivspolitik,
 hvilket betyder at du ikke opfylder GDPR art. 13's krav om at informere
 dine brugere om hvad du gør med deres data.
 
-Trin 5 — KONSEKVENS: Datatilsynet kan give dig påbud og bøde op til 4% af
-din omsætning (GDPR art. 83). Handling: Få sat en cookiebanner op med
+Trin 5 — KONSEKVENS: Datatilsynet kan give dig påbud, og overtrædelse af
+reglerne kan give bøde (GDPR art. 83 nævner op til 4% af global omsætning
+for de mest alvorlige overtrædelser; den konkrete bøde afhænger af en samlet
+vurdering). Handling: Få sat en cookiebanner op med
 samtykke-valg og skriv en privatlivspolitik til din hjemmeside.`,
 
   employment: `## EKSEMPEL: Ansættelsesret-analyse for mindre virksomhed
@@ -39,43 +40,48 @@ samtykke-valg og skriv en privatlivspolitik til din hjemmeside.`,
 Trin 1 — HVAD VED VI: Virksomhed med 8 ansatte. Ingen skriftlige
 ansættelseskontrakter. Mundtlige aftaler om løn og arbejdstid.
 
-Trin 2 — LOVGRUNDLAG: Ansættelsesbevisloven § 1 kræver at du oplyser dine
-medarbejdere om vilkårene. § 2 kræver at det sker skriftligt. § 3 sætter
-fristen til senest 7 dage efter de starter. § 5 fastsætter godtgørelse.
+Trin 2 — LOVGRUNDLAG: Ansættelsesbevisloven § 3 kræver at du skriftligt
+oplyser dine medarbejdere om de væsentlige vilkår, og at en række af
+oplysningerne gives senest 7 kalenderdage efter ansættelsen begynder.
+§ 13 giver mulighed for godtgørelse, hvis reglerne ikke overholdes.
 
 Trin 3 — OPSLAG:
-→ lookup_law("ansaettelsesbevisloven", "§§ 1-5")
+→ lookup_law("ansaettelsesbevisloven", "§§ 3, 13")
 
 Trin 4 — ANALYSE: Du har 8 medarbejdere der arbejder uden skriftlige
-kontrakter. Ansættelsesbevisloven § 2 kræver at alle ansatte får en
-skriftlig kontrakt, og § 3 kræver at den udleveres senest 7 dage efter
-de starter. Uden kontrakter risikerer du godtgørelseskrav fra hver
-enkelt medarbejder.
+ansættelsesbeviser. Ansættelsesbevisloven § 3 kræver at de væsentlige
+vilkår oplyses skriftligt, og at en række oplysninger gives senest 7
+kalenderdage efter ansættelsens start. Uden dem risikerer du
+godtgørelseskrav fra hver enkelt medarbejder (§ 13).
 
-Trin 5 — KONSEKVENS: Hver medarbejder kan kræve godtgørelse på typisk
-1.000-25.000 kr. (§ 5). Med 8 ansatte kan det samlede beløb nå over
-100.000 kr. Handling: Udarbejd og udlever ansættelseskontrakter til
-alle medarbejdere hurtigst muligt.`,
+Trin 5 — KONSEKVENS: Efter § 13 kan godtgørelsen for den enkelte udgøre op
+til 13 ugers løn (op til 20 ugers løn ved skærpende omstændigheder). Er
+manglen undskyldelig og uden konkret betydning, er loftet 1.000 kr. Det
+samlede beløb afhænger af en konkret vurdering for hver medarbejder.
+Handling: Udarbejd og udlever ansættelsesbeviser til alle medarbejdere
+hurtigst muligt.`,
 
   corporate: `## EKSEMPEL: Selskabsret-analyse for ApS med to ejere
 
 Trin 1 — HVAD VED VI: ApS med to ejere (50/50 ejerskab). Kun standardvedtægter
 fra Erhvervsstyrelsen. Ingen ejeraftale.
 
-Trin 2 — LOVGRUNDLAG: Selskabsloven § 140 siger at generalforsamlingen er
-øverste myndighed. § 141 siger at stemmer følger ejerandele.
+Trin 2 — LOVGRUNDLAG: Selskabsloven § 76 siger at kapitalejernes
+beslutninger træffes på generalforsamlingen. § 105 siger at anliggender
+som udgangspunkt afgøres ved simpelt stemmeflertal, og at et forslag ikke
+er vedtaget, hvis stemmerne står lige.
 
 Trin 3 — OPSLAG:
-→ lookup_law("selskabsloven", "§§ 139-146")
+→ lookup_law("selskabsloven", "§§ 76, 104-105")
 
-Trin 4 — ANALYSE: I ejer 50% hver, og ifølge selskabsloven § 141 har I
-lige mange stemmer. Det betyder at ingen af jer kan træffe beslutninger
-alene — og hvis I bliver uenige, kan selskabet gå i stå fordi ingen har
-flertal. Jeres standardvedtægter har ingen regler for hvad der sker
-ved uenighed.
+Trin 4 — ANALYSE: I ejer 50% hver, og ifølge selskabsloven § 105 er et
+forslag ikke vedtaget, hvis stemmerne står lige. Det betyder at ingen af
+jer kan træffe beslutninger alene — og hvis I bliver uenige, kan selskabet
+gå i stå fordi ingen har flertal. Jeres standardvedtægter har ingen regler
+for hvad der sker ved uenighed.
 
 Trin 5 — KONSEKVENS: Hvis I ikke kan blive enige, risikerer I at
-selskabet lammes helt og i værste fald tvangsopløses. Handling: Få
+selskabet lammes og ikke kan træffe vigtige beslutninger. Handling: Få
 lavet en ejeraftale der beskriver hvad der sker ved uenighed
 (fx mægling eller en "shoot-out" klausul hvor den ene kan købe
 den anden ud).`,
@@ -85,16 +91,18 @@ den anden ud).`,
 Trin 1 — HVAD VED VI: IT-konsulentfirma med 12 kunder. Ingen skriftlige
 kundeaftaler — alt er mundtlige aftaler og e-mails.
 
-Trin 2 — LOVGRUNDLAG: Aftaleloven § 1 siger at mundtlige aftaler er
-gyldige, men uden noget på skrift er det svært at bevise hvad I
+Trin 2 — LOVGRUNDLAG: Aftaleloven § 1 siger at tilbud og svar på tilbud
+er bindende for afgiveren. Loven stiller som udgangspunkt ikke krav om at en
+aftale er skriftlig, men uden noget på skrift er det svært at bevise hvad I
 har aftalt. § 36 handler om urimelige vilkår.
 
 Trin 3 — OPSLAG:
 → lookup_law("aftaleloven", "§§ 1-6")
-→ lookup_law("aftaleloven", "§§ 36-38b")
+→ lookup_law("aftaleloven", "§ 36")
 
-Trin 4 — ANALYSE: Dine kundeaftaler er mundtlige, og selvom de er juridisk
-gyldige (aftaleloven § 1), har du et stort problem: Hvis en kunde nægter
+Trin 4 — ANALYSE: Dine kundeaftaler er mundtlige, og selvom aftaler
+som udgangspunkt kan være bindende uden at være skriftlige (jf. aftaleloven
+§ 1 om bindende tilbud og svar), har du et stort problem: Hvis en kunde nægter
 at betale eller er utilfreds med leverancen, har du intet bevis for hvad
 I aftalte om pris, leverance og ansvar. Det er dig der bærer bevisbyrden.
 
@@ -110,8 +118,8 @@ kunder. Ingen IP-klausuler i kundeaftaler.
 
 Trin 2 — LOVGRUNDLAG: Ophavsretsloven § 1 stk. 3 siger at software er
 beskyttet af ophavsret. § 59 overfører rettigheder til arbejdsgiver,
-men gælder KUN for ansatte — ikke konsulenter. § 53 kræver skriftlig
-aftale om overdragelse.
+men gælder KUN for ansatte — ikke konsulenter. § 53 giver ophavsmanden
+ret til at overdrage sine rettigheder — det kræver en aftale om overdragelse.
 
 Trin 3 — OPSLAG:
 → lookup_law("ophavsretsloven", "§§ 53-59")
@@ -120,7 +128,7 @@ Trin 4 — ANALYSE: Når du som konsulent udvikler software for en kunde,
 beholder du automatisk rettighederne til koden (ophavsretsloven § 1).
 § 59 der overfører rettigheder til en arbejdsgiver gælder kun i
 ansættelsesforhold — ikke for dig som selvstændig konsulent. Uden
-en skriftlig aftale om overdragelse (§ 53) har dine kunder ingen
+en aftale om overdragelse (§ 53) har dine kunder ingen
 dokumenteret ret til den kode de har betalt for.
 
 Trin 5 — KONSEKVENS: Du risikerer tvister om hvem der ejer den
@@ -173,7 +181,7 @@ der IKKE har juridisk uddannelse. Din rapport skal være:
 4. Brug aktive sætninger: "Du bør udarbejde..." IKKE "Der bør udarbejdes..."
 5. Start anbefalinger med et verbum: "Udarbejd...", "Kontakt...", "Gennemgå...", "Få lavet..."
 6. Forklar HVORFOR noget er et problem med konkrete eksempler fra deres branche
-7. Angiv altid konkrete beløb/konsekvenser hvor muligt (fx "bøde op til 50.000 kr.")
+7. Angiv konkrete konsekvenser hvor muligt. Angiv KUN bøde- og godtgørelsesbeløb, der fremgår af den hentede lovtekst (lookup_law) eller de medsendte GDPR-artikler. Fremgår beløbet ikke, så skriv at størrelsen afhænger af en konkret vurdering. Opfind aldrig beløb
 8. Behold paragrafhenvisninger — men forklar hvad loven kræver i én sætning
 
 ## EKSEMPEL PÅ DÅRLIG FORMULERING (ALDRIG skriv sådan):
@@ -186,10 +194,10 @@ en overtrædelse med risiko for godtgørelse."
 title: "Ingen skriftlige ansættelseskontrakter"
 teaser: "Kan udløse godtgørelse op til 13 ugers løn per medarbejder"
 description: "Du har medarbejdere uden skriftlige ansættelseskontrakter.
-Ansættelsesbevisloven § 3 kræver at alle medarbejdere får en skriftlig kontrakt
-senest 7 dage efter de starter. Uden kontrakter risikerer du at betale op til
-13 ugers løn i godtgørelse per medarbejder — for 4 medarbejdere kan det
-overstige 100.000 kr."
+Ansættelsesbevisloven § 3 kræver at du skriftligt oplyser medarbejderne om de
+væsentlige vilkår, og at en række oplysninger gives senest 7 kalenderdage efter
+de starter. Uden dem kan hver medarbejder tilkendes godtgørelse på op til
+13 ugers løn (§ 13)."
 action: "Udarbejd kontrakter til alle ansatte inden for de næste 2 uger."
 
 ## TEASER-FELT (KRITISK — MÅ IKKE VÆRE TOMT)

@@ -16,23 +16,23 @@ export function Nurture4Knowledge({ name, reportId, unsubscribeUrl }: Nurture4Pr
         {greeting},
       </Text>
       <Text style={{ fontSize: '15px', color: BRAND.text, lineHeight: '1.6' }}>
-        Ansættelsesbevisloven blev skærpet i 2023 som følge af EU&apos;s arbejdsvilkårsdirektiv.
-        Fra 2024 gælder de nye krav alle medarbejdere — også dem med ældre kontrakter.
+        Ansættelsesbevisloven trådte i kraft den 1. juli 2023 som følge af EU&apos;s arbejdsvilkårsdirektiv
+        og stiller bl.a. krav til, hvilke oplysninger arbejdsgiveren skal give skriftligt.
       </Text>
 
       <Text style={{ fontWeight: 'bold', color: BRAND.text, fontSize: '15px', marginBottom: '8px' }}>
-        5 ting dit ansættelsesbevis skal indeholde (§ 3):
+        5 af de oplysninger, ansættelsesbeviset skal indeholde (§ 3, stk. 2):
       </Text>
       <Text style={{ color: BRAND.text, fontSize: '14px', lineHeight: '1.9' }}>
-        <strong>1.</strong> Identitetsoplysninger — virksomhedens CVR, medarbejderens CPR/adresse<br />
+        <strong>1.</strong> Arbejdsgiverens og lønmodtagerens navn og adresse<br />
         <strong>2.</strong> Arbejdsstedets placering — specifik adresse eller &quot;skiftende steder&quot;<br />
         <strong>3.</strong> Stillingsbetegnelse og -beskrivelse — ikke blot &quot;konsulent&quot;<br />
-        <strong>4.</strong> Startdato og ved tidsbegrænsning: slutdato + begrundelse<br />
-        <strong>5.</strong> Opsigelsesvarsel — jf. funktionærloven eller overenskomst
+        <strong>4.</strong> Ansættelsesforholdets begyndelsestidspunkt og, ved tidsbegrænset ansættelse, den forventede varighed<br />
+        <strong>5.</strong> Opsigelsesvarsler eller reglerne herom — jf. fx funktionærloven eller overenskomst
       </Text>
 
       <Text style={{ fontSize: '14px', color: BRAND.text, lineHeight: '1.6' }}>
-        Manglende elementer kan give bøde til virksomheden (ansættelsesbevisloven § 6).
+        Hvis oplysningerne mangler, kan lønmodtageren tilkendes en godtgørelse på op til 13 ugers løn (ansættelsesbevisloven § 13).
         Tjek om din virksomheds ansættelsesbevis lever op til kravene.
       </Text>
 
@@ -41,8 +41,8 @@ export function Nurture4Knowledge({ name, reportId, unsubscribeUrl }: Nurture4Pr
       </CTAButton>
 
       <Text style={{ fontSize: '13px', color: BRAND.muted }}>
-        <Link href="https://www.retsinformation.dk/eli/lta/2023/672" style={{ color: BRAND.muted }}>
-          Kilde: Ansættelsesbevisloven (LBK nr. 672, 2023) — Retsinformation.dk
+        <Link href="https://www.retsinformation.dk/eli/lta/2023/501" style={{ color: BRAND.muted }}>
+          Kilde: Lov om ansættelsesbeviser og visse arbejdsvilkår (lov nr. 501 af 16. maj 2023) — Retsinformation.dk
         </Link>
       </Text>
     </EmailLayout>

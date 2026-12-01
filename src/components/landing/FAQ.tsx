@@ -4,38 +4,9 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { PRICES, WIZARD } from '@/config/constants';
+import { getFaqs } from '@/config/faq';
 
-const FAQS = [
-  {
-    q: 'Hvad er Retsklar?',
-    a: 'Retsklar er et juridisk compliance-tjek — en systematisk gennemgang af din virksomheds juridiske status. Vi analyserer GDPR, ansættelsesret, selskabsforhold og kontrakter for at identificere mangler og risici.',
-  },
-  {
-    q: 'Er det juridisk bindende rådgivning?',
-    a: 'Nej. Rapporten er et screening-værktøj, der giver et overblik over potentielle juridiske mangler. Den erstatter ikke individuel rådgivning fra en advokat.',
-  },
-  {
-    q: 'Hvem står bag?',
-    a: 'Retsklar er udarbejdet af en juridisk rådgiver med cand.merc.jur fra CBS og erfaring inden for virksomhedsjura, M&A og compliance.',
-  },
-  {
-    q: 'Hvad koster det?',
-    a: `Du kan starte helt gratis med en mini-scan. Den fulde rapport koster ${PRICES.full.label} som engangsbetaling, og premium med personlig rådgivning koster ${PRICES.premium.label}.`,
-  },
-  {
-    q: 'Hvor lang tid tager det?',
-    a: `Det tager typisk ${WIZARD.completionMinutes} minutter at besvare spørgsmålene. Herefter analyserer vores AI dine svar, og du modtager din rapport inden for få sekunder.`,
-  },
-  {
-    q: 'Er mine data sikre?',
-    a: 'Ja. Dine data behandles i overensstemmelse med GDPR og opbevares sikkert. Vi deler aldrig dine oplysninger med tredjeparter.',
-  },
-  {
-    q: 'Kan det erstatte en advokat?',
-    a: 'Retsklar er designet til at give dig et overblik, så du ved hvor du står. For komplekse juridiske spørgsmål anbefaler vi altid at søge professionel rådgivning.',
-  },
-];
+const FAQS = getFaqs();
 
 export function FAQ() {
   return (

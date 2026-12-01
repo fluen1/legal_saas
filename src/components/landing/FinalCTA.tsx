@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
+import { WIZARD } from '@/config/constants';
 
 export function FinalCTA() {
   return (
@@ -10,7 +11,7 @@ export function FinalCTA() {
           Klar til at få overblik over din juridiske situation?
         </h2>
         <p className="mt-4 text-lg text-white/70">
-          Det tager under 10 minutter og er 100% gratis at starte
+          Det er gratis at starte, og spørgsmålene tager {WIZARD.completionTimeText}
         </p>
 
         <div className="mt-10">

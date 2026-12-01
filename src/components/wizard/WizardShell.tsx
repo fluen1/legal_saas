@@ -11,7 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import { isQuestionVisible } from '@/lib/utils/helpers';
-import { LOCAL_STORAGE_KEY } from '@/lib/utils/constants';
+import { LOCAL_STORAGE_KEY, AI_TRANSPARENCY_TEXT } from '@/lib/utils/constants';
 import * as Icons from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -169,6 +169,12 @@ export function WizardShell({ initialStep = 0 }: WizardShellProps) {
         className="mb-8"
         aria-label={`Fremskridt: trin ${currentStep + 1} af ${totalSteps}`}
       />
+
+      {currentStep === 0 && (
+        <p className="mb-4 rounded-lg border border-surface-border bg-white p-3 text-sm text-muted-foreground">
+          {AI_TRANSPARENCY_TEXT}
+        </p>
+      )}
 
       <Card>
         <CardHeader>

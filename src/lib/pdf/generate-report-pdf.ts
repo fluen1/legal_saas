@@ -5,7 +5,9 @@ import type {
   RiskLevel,
 } from '@/types/report';
 
-const APP_NAME = 'Retsklar \u2014 Juridisk Helbredstjek';
+import { DISCLAIMER_TEXT, AI_TRANSPARENCY_TEXT } from '@/lib/utils/constants';
+
+const APP_NAME ='Retsklar \u2014 Juridisk Helbredstjek';
 
 // A4 dimensions in PDF points (1pt = 1/72 inch)
 const A4_WIDTH = 595.28;
@@ -210,7 +212,12 @@ export async function generateReportPDF(report: HealthCheckReport): Promise<Uint
   txtRight(dateStr, y + 2, regular, FONT.sm, C.gray);
   y -= 12;
   line(MARGIN, A4_WIDTH - MARGIN, y, C.primary, 2);
-  y -= 35;
+  y -= 16;
+  for (const tl of wrapText(AI_TRANSPARENCY_TEXT, regular, FONT.sm, CONTENT_WIDTH)) {
+    txt(tl, MARGIN, y, regular, FONT.sm, C.gray);
+    y -= FONT.sm * LH;
+  }
+  y -= 16;
 
   // ── OVERALL SCORE ──────────────────────────────────────────────────────────
   const ss = SCORE_STYLE[report.overallScore];
@@ -371,10 +378,7 @@ export async function generateReportPDF(report: HealthCheckReport): Promise<Uint
   y -= 25;
 
   // ── DISCLAIMER ─────────────────────────────────────────────────────────────
-  const discText =
-    'Denne rapport er AI-genereret og erstatter ikke individuel juridisk rådgivning fra en advokat eller juridisk rådgiver. ' +
-    'Retsklar påtager sig intet ansvar for beslutninger truffet på baggrund af denne rapport. ' +
-    'Kontakt en juridisk rådgiver for specifik rådgivning om din situation.';
+  const discText = DISCLAIMER_TEXT;
 
   const discLines = wrapText(discText, regular, FONT.sm, CONTENT_WIDTH - 24);
   const discH = discLines.length * FONT.sm * LH + 28;
