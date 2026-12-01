@@ -92,7 +92,7 @@ export function WizardShell({ initialStep = 0 }: WizardShellProps) {
     }
   }
 
-  async function handleSubmit(email: string, consentedAt: string) {
+  async function handleSubmit(email: string, consentedAt: string, marketingConsent: boolean) {
     if (submitCalledRef.current) return;
     submitCalledRef.current = true;
     setSubmitting(true);
@@ -111,6 +111,16 @@ export function WizardShell({ initialStep = 0 }: WizardShellProps) {
       }
 
       const data = await res.json();
+
+      // Separat markedsføringssamtykke (kun hvis aktivt afkrydset); fejl her må ikke blokere rapporten
+      if (marketingConsent && data.healthCheckId) {
+        await fetch('/api/consent/marketing', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ healthCheckId: data.healthCheckId, email }),
+        }).catch(() => {});
+      }
+
       localStorage.removeItem(LOCAL_STORAGE_KEY);
       router.push(`/helbredstjek/resultat?id=${data.healthCheckId}`);
     } catch (err) {
