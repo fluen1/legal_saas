@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function CookiepolitikPage() {
   return (
-    <LegalPageLayout title="Cookiepolitik" lastUpdated="5. marts 2026">
+    <LegalPageLayout title="Cookiepolitik" lastUpdated="1. december 2026">
       <section>
         <h2>1. Hvad er cookies?</h2>
         <p>
@@ -33,9 +33,14 @@ export default function CookiepolitikPage() {
           </thead>
           <tbody>
             <tr>
-              <td>Session-cookie</td>
-              <td>Holder styr på din session under helbredstjekket</td>
-              <td>Ved session-slut</td>
+              <td>rk_hc</td>
+              <td>Binder dit igangværende helbredstjek til din browser (httpOnly, kun sendt til helbredstjek-API&rsquo;et), så ingen andre kan genbruge eller se det</td>
+              <td>1 time</td>
+            </tr>
+            <tr>
+              <td>Login-session (Supabase)</td>
+              <td>Holder dig logget ind, hvis du opretter eller bruger en konto</td>
+              <td>Ved session-slut eller log ud</td>
             </tr>
             <tr>
               <td>Cookie-samtykke</td>
@@ -75,6 +80,14 @@ export default function CookiepolitikPage() {
             </tr>
           </tbody>
         </table>
+
+        <h3>Anonym måling uden cookies</h3>
+        <p>
+          Vi bruger Vercel Analytics og Vercel Speed Insights til at måle sidevisninger og
+          hastighed. De bruger <strong>ingen cookies</strong> og gemmer ingen personhenførbare
+          identifikatorer eller data i din browser, og de indlæses derfor uden samtykke. Målingen
+          er anonym og kan ikke bruges til at genkende dig på tværs af besøg eller websteder.
+        </p>
 
         <h3>Marketing-cookies</h3>
         <p>Vi bruger <strong>ingen</strong> marketing- eller tracking-cookies.</p>

@@ -370,39 +370,26 @@ export async function POST(request: NextRequest) {
     // En klient-leveret healthCheckId må kun genbruges, hvis den tilhører samme
     // e-mail og bruger/session og hverken er betalt eller under analyse. Ellers oprettes en ny række.
     let checkId: string | undefined;
+    // Rækkens tilstand før genkørsel, så den kan sættes tilbage, hvis pladsen afvises.
+    let previousState: Record<string, unknown> | null = null;
     if (healthCheckId) {
       const { data: candidate } = await supabase
         .from('health_checks')
-        .select('id, email, user_id, status, payment_status')
+        .select('id, email, user_id, status, payment_status, answers, analysis_status, analysis_step')
         .eq('id', healthCheckId)
         .maybeSingle();
       if (canRerun(candidate as ExistingCheck | null, requester)) {
         checkId = healthCheckId;
+        const c = candidate as unknown as Record<string, unknown>;
+        previousState = {
+          answers: c.answers,
+          status: c.status,
+          analysis_status: c.analysis_status,
+          analysis_step: c.analysis_step,
+        };
       } else {
         log.warn(`Afviste genbrug af healthCheckId ${healthCheckId}; opretter ny række`);
       }
-    }
-
-    // Vedvarende rate limit + globalt dagligt loft (fail closed). Reserverer en plads
-    // pr. pipeline-kørsel, så både nye rækker og genkørsler tæller.
-    const slot = await claimFreeCheckSlot(supabase, { ip: getClientIp(request.headers), email });
-    if (!slot.allowed) {
-      if (slot.reason === 'daily_cap' && slot.firstHit) {
-        sendAdminAlert(
-          'Dagligt loft for gratis helbredstjek nået',
-          `Loftet (FREE_CHECKS_DAILY_CAP) er nået. Nye gratis helbredstjek afvises, indtil det glidende 24-timersvindue frigiver pladser.\nTjek om trafikken er ægte eller misbrug (Vercel logs), og hæv evt. loftet i Vercel env.`
-        ).catch(() => {});
-      }
-      if (slot.reason === 'unavailable') {
-        log.error('Rate limit-tabellen svarede ikke (er migration 014 kørt?). Afviser (fail closed).');
-      }
-      return NextResponse.json(
-        { error: slotRejectionMessage(slot.reason), reason: slot.reason },
-        {
-          status: slotRejectionStatus(slot.reason),
-          headers: { 'Retry-After': String(slot.retryAfterSeconds) },
-        }
-      );
     }
 
     if (!checkId) {
@@ -446,6 +433,39 @@ export async function POST(request: NextRequest) {
           { status: 409 }
         );
       }
+    }
+
+    // Vedvarende rate limit + globalt dagligt loft (fail closed). Pladsen reserveres FØRST nu,
+    // lige før pipelinen starter, så en 409 eller en fejlet insert ikke æder brugerens
+    // e-mail-/IP-kvote eller det globale loft. Afvises pladsen, rulles rækken tilbage.
+    const slot = await claimFreeCheckSlot(supabase, { ip: getClientIp(request.headers), email });
+    if (!slot.allowed) {
+      if (previousState) {
+        await supabase
+          .from('health_checks')
+          .update(previousState)
+          .eq('id', checkId!)
+          .eq('status', 'processing');
+      } else {
+        await supabase.from('health_checks').delete().eq('id', checkId!).eq('status', 'processing');
+      }
+      if (slot.reason === 'daily_cap' && slot.firstHit) {
+        sendAdminAlert(
+          'Dagligt loft for gratis helbredstjek nået',
+          `Loftet (FREE_CHECKS_DAILY_CAP) er nået. Nye gratis helbredstjek afvises, indtil det glidende 24-timersvindue frigiver pladser.
+Tjek om trafikken er ægte eller misbrug (Vercel logs), og hæv evt. loftet i Vercel env.`
+        ).catch(() => {});
+      }
+      if (slot.reason === 'unavailable') {
+        log.error('Rate limit utilgængelig (migration 014 mangler, eller RATE_LIMIT_SALT mangler i produktion). Afviser (fail closed).');
+      }
+      return NextResponse.json(
+        { error: slotRejectionMessage(slot.reason), reason: slot.reason },
+        {
+          status: slotRejectionStatus(slot.reason),
+          headers: { 'Retry-After': String(slot.retryAfterSeconds) },
+        }
+      );
     }
 
     // Run pipeline in background — response returns immediately

@@ -22,7 +22,7 @@ Sidst opdateret: 1. december 2026. Ejer: Philip Birkenborg Andersen (Copenai, CV
 | `CRON_SECRET` | Vercel Cron sender `Authorization: Bearer <CRON_SECRET>`. Skal være sat i Vercel. |
 | `ADMIN_SECRET` | Manuel kørsel af cron-ruter: header `x-admin-secret` eller `Authorization: Bearer`. Aldrig i URL. |
 | `FREE_CHECKS_DAILY_CAP` | Globalt loft på gratis pipeline-kørsler pr. glidende 24 timer. Standard 200. `0` lukker helt. |
-| `RATE_LIMIT_SALT` | Valgfrit salt til hashing af IP og e-mail i rate limit-tabellen. Sæt en tilfældig streng. |
+| `RATE_LIMIT_SALT` | **Påkrævet i produktion** (mindst 16 tegn, tilfældig). Hemmelig HMAC-nøgle til hashing af IP og e-mail i rate limit-tabellen. Mangler den, lukker det gratis helbredstjek (503, fail closed), fordi hashes uden nøgle kan vendes tilbage. Generér fx med `openssl rand -hex 32`. Skift af nøglen nulstiller blot tællerne. |
 | `USE_MULTI_AGENT_PIPELINE`, `PIPELINE_TIMEOUT_MS`, `SKIP_VERIFIER` | Pipeline-indstillinger |
 | `VERCEL_GIT_COMMIT_SHA` | Sættes af Vercel; vises i `/api/health` |
 
@@ -41,7 +41,7 @@ Alle kræver `Authorization: Bearer <CRON_SECRET>` (eller `ADMIN_SECRET` i heade
 curl -H "x-admin-secret: $ADMIN_SECRET" https://www.retsklar.dk/api/cron/maintenance
 ```
 
-Vercel Hobby tillader kun daglige crons. På Pro kan maintenance sættes til `*/10 * * * *`, så hængende analyser fanges inden for ca. 10-20 minutter i stedet for op til et døgn.
+Vercel Hobby tillader kun daglige crons. Derfor er der også en doven sweep i `GET /api/health-check/[id]/status`: poller brugerens browser en række, der har stået i `processing` i mere end 10 minutter, markeres den `failed` og admin-alarmen sendes med det samme (kun den, der skifter rækken, sender mailen). På Pro kan maintenance desuden sættes til `*/10 * * * *`.
 
 Lovopdatering: når admin-mailen melder ny version, kør lokalt `npx tsx scripts/fetch-laws.ts`, gennemgå diff i `src/data/laws`, commit og deploy.
 
@@ -96,7 +96,7 @@ Beløbet gemmes ikke i `health_checks`; det ligger i Stripe og udledes af `tier`
 3. Hvis fejlen var forbigående, kan analysen køres igen manuelt; betalte rækker kan ikke genstartes via API'et (bevidst).
 
 ### Analyse hænger
-Sweeperen markerer rækker i `processing` i mere end 10 minutter som `failed` og sender en samlet admin-mail (betalende flages). Kør manuelt: `curl -H "x-admin-secret: ..." .../api/cron/maintenance`.
+Rækker i `processing` i mere end 10 minutter markeres `failed` og giver admin-mail (betalende flages), enten straks når brugerens statussiden poller (doven sweep) eller via det daglige maintenance-cron (samlet mail). Kør manuelt: `curl -H "x-admin-secret: ..." .../api/cron/maintenance`.
 
 ### Dagligt loft nået
 Admin-mail "Dagligt loft for gratis helbredstjek nået". Tjek Vercel logs for misbrug. Hæv `FREE_CHECKS_DAILY_CAP` i Vercel (kræver redeploy) hvis trafikken er ægte.

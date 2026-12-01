@@ -1,4 +1,7 @@
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('Rate limit');
 
 /**
  * Vedvarende rate limit og dagligt loft for det gratis helbredstjek.
@@ -25,9 +28,20 @@ export function getDailyCap(raw: string | undefined = process.env.FREE_CHECKS_DA
   return n;
 }
 
-/** Saltet SHA-256, så rå IP og e-mail aldrig gemmes i rate limit-tabellen. */
+/**
+ * HMAC-SHA256 med hemmelig nøgle (RATE_LIMIT_SALT), så rå IP og e-mail aldrig gemmes i
+ * rate limit-tabellen, og hashene ikke kan gættes baglæns uden nøglen.
+ */
 export function hashIdentifier(value: string, salt: string = process.env.RATE_LIMIT_SALT ?? ''): string {
-  return createHash('sha256').update(`${salt}:${value.trim().toLowerCase()}`).digest('hex');
+  return createHmac('sha256', salt).update(value.trim().toLowerCase()).digest('hex');
+}
+
+/** Er saltet påkrævet og mangler? I produktion lukker vi hellere end at gemme gættelige hashes. */
+export function isSaltMissing(
+  salt: string | undefined,
+  nodeEnv: string | undefined = process.env.NODE_ENV
+): boolean {
+  return nodeEnv === 'production' && (salt === undefined || salt.trim().length < 16);
 }
 
 export function getClientIp(headers: Pick<Headers, 'get'>): string {
@@ -58,10 +72,16 @@ interface RpcClient {
 export async function claimFreeCheckSlot(
   client: RpcClient,
   input: { ip: string; email: string },
-  options: { dailyCap?: number; salt?: string } = {}
+  options: { dailyCap?: number; salt?: string; nodeEnv?: string } = {}
 ): Promise<SlotResult> {
   const dailyCap = options.dailyCap ?? getDailyCap();
   const salt = options.salt ?? process.env.RATE_LIMIT_SALT ?? '';
+
+  // Uden en rigtig hemmelig nøgle i produktion ville IP/e-mail-hashes kunne vendes tilbage.
+  if (isSaltMissing(salt, options.nodeEnv)) {
+    log.error('RATE_LIMIT_SALT mangler eller er under 16 tegn i produktion. Afviser (fail closed).');
+    return { allowed: false, reason: 'unavailable', retryAfterSeconds: 60, firstHit: false };
+  }
 
   let data: unknown;
   let error: unknown;

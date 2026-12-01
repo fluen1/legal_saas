@@ -8,7 +8,7 @@ Stack: Next.js 16 (App Router) på Vercel, Supabase, Stripe (engangsbetaling), R
 
 ```bash
 npm ci
-cp .env.local.example .env.local   # udfyld med egne værdier
+cp .env.local.example .env.local   # udfyld med egne værdier (i produktion kræves også RATE_LIMIT_SALT, se docs/runbook.md)
 npm run dev
 ```
 

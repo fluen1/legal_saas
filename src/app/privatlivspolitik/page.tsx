@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PrivatlivspolitikPage() {
   return (
-    <LegalPageLayout title="Privatlivspolitik" lastUpdated="5. marts 2026">
+    <LegalPageLayout title="Privatlivspolitik" lastUpdated="1. december 2026">
       <section>
         <h2>1. Dataansvarlig</h2>
         <p>
@@ -171,15 +171,19 @@ export default function PrivatlivspolitikPage() {
           <tbody>
             <tr>
               <td>Helbredstjek-svar og rapport</td>
-              <td>12 måneder efter generering</td>
+              <td>12 måneder efter oprettelse (ufuldendte eller mislykkede tjek slettes efter 30 dage)</td>
             </tr>
             <tr>
               <td>Email til nurture-sekvens</td>
-              <td>Indtil du afmelder dig</td>
+              <td>Op til 12 måneder, eller indtil du afmelder dig, hvis det sker før. Din afmelding gemmes, så vi kan overholde den.</td>
             </tr>
             <tr>
-              <td>Betalingsdata (Stripe)</td>
-              <td>5 år (bogføringsloven)</td>
+              <td>Betalingsoplysninger (ordre, betalingsstatus, Stripe-id&rsquo;er og datoer)</td>
+              <td>Dine personoplysninger anonymiseres efter 12 måneder. Selve transaktionsdata gemmer vi i 6 år fra oprettelsen, så vi overholder bogføringsloven (5 år fra regnskabsårets udgang).</td>
+            </tr>
+            <tr>
+              <td>Tekniske hændelser til rate limit (kun hemmelighedsnøgle-hashede værdier af IP og e-mail, ingen rå værdier)</td>
+              <td>2 døgn</td>
             </tr>
             <tr>
               <td>Tekniske logfiler</td>
