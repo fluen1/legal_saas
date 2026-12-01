@@ -118,3 +118,51 @@ Disse fejl rettes nu, uanset positioneringen:
 - Den registrerede CVR-adresse er reklamebeskyttet. Den vises nu som virksomhedens adresse, fordi e-handelsloven kræver en geografisk adresse.
 - Philip skal godkende dækningskataloget juridisk.
 - Hvilke partnere vil Philip selv kontakte, og i hvilket tempo?
+
+## Tillæg samme aften: forretningsgrundlaget udfordret (runde 4)
+
+Ejeren bad os udfordre selve forretningsgrundlaget. Ny evidens fra 1/12:
+
+- Legaldesk sælger en skriftlig advarsel for 199 kr. ekskl. moms og har cirka 6.100 anmeldelser på Trustpilot. Dokument24 tager 295 kr.
+- DI, KA, Dinero og Billy giver skabeloner væk gratis.
+- Medlemmer af Dansk Erhverv og DI har gratis hotline til arbejdsret. Ase HR Jura koster 99 kr./md.
+- Vi fandt 0 verificerbare efterspørgselssignaler fra arbejdsgiversiden.
+- Kold e-mail til virksomheder kræver samtykke efter markedsføringslovens § 10. Telefonopkald er lovlige efter tjek af Robinsonlisten og CVR.
+
+En uafhængig dommer (opus) og ChatGPT kom frem til det samme:
+
+**Motoren og redesignet fryses.** Et billigt enkeltkøb, der sjældent er brug for, på et marked med gratis alternativer og høj risiko for ansvar, er en strukturelt svær forretning. Det ændrer en god motor ikke på.
+
+ChatGPT angreb dommerens markedsloft, fordi det kun var en følsomhedsberegning på gættede tal. Derudover foreslog ChatGPT at skifte køber: rådgivere, HR-konsulenter og løn- og bogholderbureauer betaler en softwarelicens (hypotese: 799 kr./md.) for at spare tid på sager, der går igen.
+
+Retningen «procesautomatisering til virksomhedskæder» er fravalgt. Den ligger for tæt på ejerens arbejdsgiver.
+
+Forslag til test (kræver ejerens ja):
+
+| | |
+|---|---|
+| Periode | 2/12-2026 til 15/1-2027 |
+| Kode | 0 linjer |
+| Annoncer | 0 kr. |
+| Ejerens tid | Højst 10 timer |
+| Interviews | 15 i alt: 5 HR-rådgivere, 5 løn- og bogholderbureauer og 5 små juridiske eller HR-teams |
+
+Interviewene tager udgangspunkt i det arbejde, de gentager, ikke i Retsklar. Bibeskæftigelse og forsikring skal være afklaret, før der er kommerciel drift.
+
+Krav for at gå videre (GO):
+
+- 15 interviews gennemført
+- Mindst 5 har samme tilbagevendende problem
+- Problemet koster mindst 3 timer om måneden pr. kunde
+- 3 skriftlige pilottilsagn
+- En pris på mindst 499 kr./md. er accepteret
+- Ingen væsentlig særtilpasning
+- Support tager højst 15 minutter pr. kunde om måneden
+
+Ellers parkeres den kommercielle udvikling.
+
+Uanset hvad testen viser:
+
+- Bølge 1 (rettelser af falske påstande, jura, betaling og drift) beholdes.
+- Den deterministiske beregner til opsigelsesvarsel beholdes.
+- Motorarbejdet ligger frosset på `makeover/b2-motor` uden at være flettet ind.
