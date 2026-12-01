@@ -16,7 +16,7 @@ describe('COMPANY', () => {
     expect(COMPANY.brand).toBe('Retsklar');
     expect(COMPANY.cvr).toBe('42767107');
     expect(COMPANY_FULL_ADDRESS).toBe('Lyngby Hovedgade 84D, st. tv., 2800 Kongens Lyngby');
-    expect(COMPANY.jurist).toBeNull();
+    expect(COMPANY.jurist).toBe('Philip Birkenborg Andersen');
   });
 
   it('constants.COMPANY afledes fra company.ts', () => {
