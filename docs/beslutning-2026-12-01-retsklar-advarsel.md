@@ -1,4 +1,6 @@
-# Beslutning 1. december 2026: Retsklar Advarsel
+# Beslutning 1. december 2026: Retsklar (første brugssag: skriftlig advarsel)
+
+Navn: produktet hedder **Retsklar** (ejeren 1/12: «Retsklar Advarsel er ikke særligt godt navn»). Advarsel er første brugssag, ikke et produktnavn. Ejeren har bedt os udfordre forretningsgrundlaget; se tillæg, når det er klar.
 
 Truffet af Claude Code og ChatGPT efter tre runder sparring (blinde forslag, angreb og konvergens) på ejerens opfordring. ChatGPT's svar på runde 3: «GODKENDT». Grundlaget var syv parallelle audits af kode og data samme dag.
 
@@ -18,7 +20,7 @@ Truffet af Claude Code og ChatGPT efter tre runder sparring (blinde forslag, ang
 
 | Område | Beslutning |
 |---|---|
-| Produkt | **Retsklar Advarsel** til arbejdsgivere med 1-20 ansatte. Kun B2B. |
+| Produkt | **Retsklar** med skriftlig advarsel som første brugssag, til arbejdsgivere med 1-20 ansatte. Kun B2B. |
 | Gratis | Guidet tjek med alle relevante forhold og deres status. Kritiske advarsler vises altid åbent. |
 | Betalt | 299 kr. ekskl. moms: individuelt advarselsbrev, internt dokumentationsnotat og tjekliste for overrækkelse. |
 | Udskudt | Opsigelse, ansættelsesbevis, årskort, bredt compliance-tjek og Premium-rådgivning (pauset). |
@@ -38,7 +40,7 @@ Truffet af Claude Code og ChatGPT efter tre runder sparring (blinde forslag, ang
 8. Jobbet kører asynkront med retry, sweeper og automatisk refusion ved fejl.
 9. Modelvalget (Haiku eller Sonnet) afgøres ved benchmark på testsættet.
 
-## Dækningskatalog for Advarsel (udkast, skal godkendes af Philip som jurist)
+## Dækningskatalog for advarsel (udkast, skal godkendes af Philip som jurist)
 
 1. Særlig beskyttelse: graviditet, barsel og forældreorlov
 2. Tillidsrepræsentant og arbejdsmiljørepræsentant
