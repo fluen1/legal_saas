@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Lock, Loader2, CheckCircle2 } from 'lucide-react';
 import { PRICES, WIZARD } from '@/config/constants';
+import { PREMIUM_ENABLED } from '@/config/features';
+import { startCheckout } from '@/lib/stripe/start-checkout';
+import { CheckoutConsentBoxes } from '@/components/report/CheckoutConsentBoxes';
 
 interface PaywallOverlayProps {
   healthCheckId: string;
@@ -21,31 +24,26 @@ const FULL_FEATURES = [
 export function PaywallOverlay({ healthCheckId, totalIssues, issueCounts }: PaywallOverlayProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [consentB2b, setConsentB2b] = useState(false);
+  const [consentWaiver, setConsentWaiver] = useState(false);
 
   async function handleUpgrade(tier: 'full' | 'premium') {
+    if (!consentB2b || !consentWaiver) {
+      setError('Sæt kryds i begge felter for at fortsætte.');
+      return;
+    }
     setLoading(true);
     setError(null);
-    try {
-      const res = await fetch('/api/stripe/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          healthCheckId,
-          tier,
-          successUrl: `${window.location.origin}/helbredstjek/resultat?id=${healthCheckId}&paid=true`,
-          cancelUrl: `${window.location.origin}/helbredstjek/resultat?id=${healthCheckId}`,
-        }),
-      });
-
-      const data = await res.json();
-      if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
-      } else {
-        setError(data.error || 'Kunne ikke oprette betalingslink.');
-        setLoading(false);
-      }
-    } catch {
-      setError('Netværksfejl — prøv igen.');
+    const result = await startCheckout({
+      healthCheckId,
+      tier,
+      consentB2b,
+      consentWaiver,
+    });
+    if (result.ok) {
+      window.location.href = result.checkoutUrl;
+    } else {
+      setError(result.error);
       setLoading(false);
     }
   }
@@ -82,9 +80,15 @@ export function PaywallOverlay({ healthCheckId, totalIssues, issueCounts }: Payw
       </ul>
 
       <div className="mx-auto mt-6 max-w-sm space-y-3">
+        <CheckoutConsentBoxes
+          b2b={consentB2b}
+          waiver={consentWaiver}
+          onB2bChange={(v) => { setConsentB2b(v); setError(null); }}
+          onWaiverChange={(v) => { setConsentWaiver(v); setError(null); }}
+        />
         <Button
           onClick={() => handleUpgrade('full')}
-          disabled={loading}
+          disabled={loading || !consentB2b || !consentWaiver}
           className="w-full gap-2 bg-deep-blue py-6 text-base font-semibold hover:bg-deep-blue/90"
           size="lg"
         >
@@ -94,15 +98,17 @@ export function PaywallOverlay({ healthCheckId, totalIssues, issueCounts }: Payw
             `Se den fulde analyse — ${PRICES.full.label}`
           )}
         </Button>
-        <Button
-          onClick={() => handleUpgrade('premium')}
-          disabled={loading}
-          variant="outline"
-          className="w-full gap-2 border-deep-blue/30 py-6 text-base font-semibold text-deep-blue hover:bg-deep-blue/5"
-          size="lg"
-        >
-          {`Inkl. ${WIZARD.consultationMinutes} min. rådgivning — ${PRICES.premium.label}`}
-        </Button>
+        {PREMIUM_ENABLED && (
+          <Button
+            onClick={() => handleUpgrade('premium')}
+            disabled={loading || !consentB2b || !consentWaiver}
+            variant="outline"
+            className="w-full gap-2 border-deep-blue/30 py-6 text-base font-semibold text-deep-blue hover:bg-deep-blue/5"
+            size="lg"
+          >
+            {`Inkl. ${WIZARD.consultationMinutes} min. rådgivning — ${PRICES.premium.label}`}
+          </Button>
+        )}
         {error && (
           <p className="text-sm text-red-600">{error}</p>
         )}
