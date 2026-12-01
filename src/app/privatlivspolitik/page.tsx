@@ -1,5 +1,6 @@
 import { LegalPageLayout } from '@/components/shared/LegalPageLayout';
 import { SITE_URL } from "@/config/constants";
+import { COMPANY } from '@/config/company';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -10,14 +11,15 @@ export const metadata: Metadata = {
 
 export default function PrivatlivspolitikPage() {
   return (
-    <LegalPageLayout title="Privatlivspolitik" lastUpdated="5. marts 2026">
+    <LegalPageLayout title="Privatlivspolitik" lastUpdated="1. december 2026">
       <section>
         <h2>1. Dataansvarlig</h2>
         <p>
-          Retsklar<br />
-          C/O Erhvervsstyrelsen, Langelinie All&eacute; 17<br />
-          CVR-nr.: 42767107<br />
-          Email: <a href="mailto:kontakt@retsklar.dk">kontakt@retsklar.dk</a>
+          {COMPANY.name} (driver {COMPANY.brand})<br />
+          {COMPANY.address}<br />
+          {COMPANY.zip} {COMPANY.city}<br />
+          CVR-nr.: {COMPANY.cvr}<br />
+          Email: <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>
         </p>
         <p>
           Vi er dataansvarlig for behandlingen af de personoplysninger, vi modtager om dig.
@@ -98,8 +100,11 @@ export default function PrivatlivspolitikPage() {
         <ul>
           <li>Dine svar fra helbredstjekket sendes til en AI-model (Anthropic Claude) til analyse</li>
           <li>AI&apos;en sammenholder dine svar med gældende dansk lovgivning og genererer en rapport</li>
-          <li>Dine data bruges <strong>ikke</strong> til at træne AI-modeller</li>
-          <li>Analysen er automatiseret, men udgør ikke juridisk rådgivning (se vores <a href="/handelsbetingelser">handelsbetingelser</a>)</li>
+          <li>
+            Vi sender dine svar til Anthropic via deres API. Efter Anthropics standardvilkår for
+            API-brug bruges data sendt via API&apos;et som udgangspunkt ikke til at træne
+            Anthropics modeller. Vi bruger heller ikke selv dine svar til at træne modeller
+          </li>          <li>Analysen er automatiseret, men udgør ikke juridisk rådgivning (se vores <a href="/handelsbetingelser">handelsbetingelser</a>)</li>
         </ul>
       </section>
 
@@ -118,44 +123,51 @@ export default function PrivatlivspolitikPage() {
             <tr>
               <td>Vercel Inc.</td>
               <td>Hosting af hjemmeside og API</td>
-              <td>EU/USA (EU Standard Contractual Clauses)</td>
+              <td>Kan omfatte overførsel til USA (se afsnit 6)</td>
             </tr>
             <tr>
               <td>Supabase Inc.</td>
               <td>Database og lagring</td>
-              <td>EU</td>
+              <td>Se afsnit 6</td>
             </tr>
             <tr>
-              <td>Stripe Inc.</td>
+              <td>Stripe</td>
               <td>Betalingshåndtering</td>
-              <td>EU/USA (EU Standard Contractual Clauses)</td>
+              <td>Kan omfatte overførsel til USA (se afsnit 6)</td>
             </tr>
             <tr>
               <td>Resend Inc.</td>
               <td>Afsendelse af emails</td>
-              <td>USA (EU Standard Contractual Clauses)</td>
+              <td>USA (se afsnit 6)</td>
             </tr>
             <tr>
               <td>Anthropic PBC</td>
-              <td>AI-analyse af helbredstjek</td>
-              <td>USA (EU Standard Contractual Clauses)</td>
+              <td>AI-analyse af helbredstjek (kun via API)</td>
+              <td>USA (se afsnit 6)</td>
             </tr>
             <tr>
               <td>Google LLC</td>
-              <td>Statistik og trafikmåling (Google Analytics)</td>
-              <td>USA (EU Standard Contractual Clauses)</td>
+              <td>Statistik og trafikmåling (Google Analytics, kun efter dit samtykke)</td>
+              <td>USA (se afsnit 6)</td>
             </tr>
           </tbody>
         </table>
-        <p>Vi har indgået databehandleraftaler med alle ovenstående leverandører.</p>
+        <p>
+          Vi bruger databehandleraftaler med vores leverandører, som kun må behandle
+          personoplysninger efter vores instruks. Vi kan på forespørgsel oplyse, hvilke
+          aftaler der gælder for den enkelte leverandør.
+        </p>
       </section>
 
       <section>
         <h2>6. Overførsel til tredjelande</h2>
         <p>
-          Visse af vores databehandlere er baseret i USA. Overførsler sker på grundlag af
-          EU-Kommissionens standardkontraktbestemmelser (Standard Contractual Clauses) jf.
-          GDPR Art. 46(2)(c).
+          Visse af vores databehandlere er baseret i USA eller kan behandle data dér. Overførsler
+          sker, hvor leverandøren er certificeret under EU-US Data Privacy Framework, på grundlag
+          af Europa-Kommissionens tilstrækkelighedsafgørelse (GDPR art. 45), og ellers på grundlag
+          af EU-Kommissionens standardkontraktbestemmelser (Standard Contractual Clauses) jf.
+          GDPR art. 46(2)(c). Hvilket grundlag der gælder for den enkelte leverandør, kan oplyses
+          på forespørgsel.
         </p>
       </section>
 
@@ -171,7 +183,7 @@ export default function PrivatlivspolitikPage() {
           <tbody>
             <tr>
               <td>Helbredstjek-svar og rapport</td>
-              <td>12 måneder efter generering</td>
+              <td>Vi sletter helbredstjek-svar og rapport efter 12 måneder (automatisk sletning er under implementering)</td>
             </tr>
             <tr>
               <td>Email til nurture-sekvens</td>
@@ -183,7 +195,7 @@ export default function PrivatlivspolitikPage() {
             </tr>
             <tr>
               <td>Tekniske logfiler</td>
-              <td>30 dage</td>
+              <td>Vi sletter tekniske logfiler efter 30 dage (automatisk sletning er under implementering)</td>
             </tr>
           </tbody>
         </table>

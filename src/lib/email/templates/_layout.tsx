@@ -46,7 +46,7 @@ export function EmailLayout({ preview, unsubscribeUrl, children }: LayoutProps) 
         <Section style={{ maxWidth: '580px', margin: '0 auto', padding: '20px 40px' }}>
           <Hr style={{ borderColor: '#E2E8F0', margin: '0 0 16px 0' }} />
           <Text style={{ color: BRAND.muted, fontSize: '11px', textAlign: 'center', margin: 0 }}>
-            {COMPANY.name} · CVR: {COMPANY.cvr} · {COMPANY.domain}
+            {COMPANY.name} ({COMPANY.legalName}) · CVR: {COMPANY.cvr} · {COMPANY.domain}
           </Text>
           <Text style={{ color: BRAND.muted, fontSize: '11px', textAlign: 'center', margin: '4px 0 0 0' }}>
             <Link href={unsubscribeUrl} style={{ color: BRAND.muted }}>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { WIZARD } from '@/config/constants';
 
 function ReportMockup() {
   const areas = [
@@ -83,9 +84,9 @@ export function Hero() {
             </h1>
 
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-text-secondary">
-              Få et komplet juridisk compliance-tjek af din virksomhed på under
-              10 minutter — og find ud af hvad der mangler, inden det koster dig
-              dyrt.
+              Få et juridisk compliance-tjek af din virksomhed — det tager{' '}
+              {WIZARD.completionTimeText} at besvare spørgsmålene — og find ud af
+              hvad der mangler, inden det koster dig dyrt.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">

@@ -60,7 +60,7 @@ export function ReportExample() {
             <div className="mb-6 flex items-center justify-between border-b border-surface-border pb-4">
               <div>
                 <p className="text-sm font-medium text-text-secondary">
-                  Eksempel A/S
+                  Eksempel A/S (illustrativt eksempel)
                 </p>
                 <p className="text-xs text-text-secondary">
                   Februar 2026

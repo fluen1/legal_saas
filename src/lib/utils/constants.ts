@@ -31,6 +31,25 @@ export const RISK_COLORS = {
   recommended: 'bg-blue-100 text-blue-700',
 } as const;
 
-export const DISCLAIMER_TEXT = `Denne rapport er genereret af en AI-assistent og er ment som generel vejledning. Rapporten erstatter ikke individuel juridisk rådgivning fra en advokat eller juridisk rådgiver. ${APP_NAME} påtager sig intet ansvar for beslutninger truffet på baggrund af denne rapport. Kontakt en juridisk rådgiver for specifik rådgivning om din situation.`;
+import lawMetadata from '@/data/laws/metadata.json';
+
+/** "24. februar 2026" ud fra et ISO-tidsstempel (UTC). */
+export function formatDanishDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const months = [
+    'januar', 'februar', 'marts', 'april', 'maj', 'juni',
+    'juli', 'august', 'september', 'oktober', 'november', 'december',
+  ];
+  return `${d.getUTCDate()}. ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+/** Lovdatabasens dato (metadata.json lastUpdated), fx "24. februar 2026". */
+export const LAW_DATABASE_DATE = formatDanishDate(lawMetadata.lastUpdated);
+
+/** AI-gennemsigtighed (AI Act art. 50) — vises ved wizard-start og i rapportens header. */
+export const AI_TRANSPARENCY_TEXT = `Rapporten er genereret af AI (Anthropic Claude) på baggrund af dine svar og en lovdatabase pr. ${LAW_DATABASE_DATE}.`;
+
+export const DISCLAIMER_TEXT = `Denne rapport er en AI-genereret screening baseret på dine svar og en lovdatabase pr. ${LAW_DATABASE_DATE}. Den er ikke juridisk rådgivning og erstatter ikke rådgivning fra en advokat eller anden juridisk rådgiver. Vi kan ikke garantere, at rapporten er fuldstændig eller fejlfri, og du bør søge individuel rådgivning, før du træffer væsentlige beslutninger.`;
 
 export const LOCAL_STORAGE_KEY = 'wizard-answers';

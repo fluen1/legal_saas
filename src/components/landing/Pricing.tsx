@@ -3,13 +3,14 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Check } from 'lucide-react';
 import { PRICES, WIZARD } from '@/config/constants';
+import { PREMIUM_ENABLED } from '@/config/features';
 
 const PLANS = [
   {
     name: 'Gratis Mini-Scan',
     price: '0 kr',
     period: '',
-    description: `${WIZARD.freeQuestions} spørgsmål — overordnet score`,
+    description: `${WIZARD.freeQuestions} spørgsmål (af ${WIZARD.displayQuestionCount}) — overordnet score`,
     features: [
       'Grundlæggende virksomhedsinfo',
       'Overordnet score (rød/gul/grøn)',
@@ -56,6 +57,10 @@ const PLANS = [
   },
 ];
 
+const VISIBLE_PLANS = PLANS.filter(
+  (plan) => PREMIUM_ENABLED || plan.name !== 'Premium'
+);
+
 export function Pricing() {
   return (
     <section id="priser" className="bg-off-white py-16 md:py-24">
@@ -68,13 +73,18 @@ export function Pricing() {
             Start gratis og opgradér, når du er klar
           </p>
           <p className="mt-2 text-sm text-text-secondary">
-            Alle forløb starter med det gratis helbredstjek. Betaling for Fuld Rapport (499 kr) eller
-            Premium (1.499 kr) sker på resultatsiden, når tjekket er gennemført.
+            {PREMIUM_ENABLED
+              ? `Alle forløb starter med det gratis helbredstjek. Betaling for Fuld Rapport (${PRICES.full.label}) eller Premium (${PRICES.premium.label}) sker på resultatsiden, når tjekket er gennemført.`
+              : `Alle forløb starter med det gratis helbredstjek. Betaling for Fuld Rapport (${PRICES.full.label}) sker på resultatsiden, når tjekket er gennemført.`}
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {PLANS.map((plan) => (
+        <div
+          className={`grid gap-6 ${
+            VISIBLE_PLANS.length === 3 ? 'md:grid-cols-3' : 'mx-auto max-w-[800px] md:grid-cols-2'
+          }`}
+        >
+          {VISIBLE_PLANS.map((plan) => (
             <div
               key={plan.name}
               className={`relative flex flex-col rounded-xl border bg-white p-8 shadow-sm ${
