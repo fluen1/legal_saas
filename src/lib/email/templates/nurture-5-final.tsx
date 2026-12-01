@@ -1,6 +1,7 @@
 import { Text, Link } from '@react-email/components';
 import { EmailLayout, CTAButton, ScoreBadge, BRAND } from './_layout';
 import { EMAILS } from '@/config/constants';
+import { PREMIUM_ENABLED } from '@/config/features';
 
 interface Nurture5Props {
   name?: string;
@@ -34,13 +35,15 @@ export function Nurture5Final({ name, reportId, scoreLevel, issueCount, unsubscr
         Se din rapport
       </CTAButton>
 
-      <Text style={{ fontSize: '14px', color: BRAND.muted, lineHeight: '1.6' }}>
-        Har du brug for personlig hjælp?{' '}
-        <Link href={`mailto:${EMAILS.contact}?subject=Gratis%20samtale%20om%20min%20rapport`} style={{ color: BRAND.accent }}>
-          Skriv til os og book en gratis samtale
-        </Link>
-        {' '}— ingen forpligtelse.
-      </Text>
+      {PREMIUM_ENABLED && (
+        <Text style={{ fontSize: '14px', color: BRAND.muted, lineHeight: '1.6' }}>
+          Har du brug for personlig hjælp?{' '}
+          <Link href={`mailto:${EMAILS.contact}?subject=Gratis%20samtale%20om%20min%20rapport`} style={{ color: BRAND.accent }}>
+            Skriv til os og book en gratis samtale
+          </Link>
+          {' '}— ingen forpligtelse.
+        </Text>
+      )}
 
       <Text style={{ fontSize: '13px', color: BRAND.muted, fontStyle: 'italic' }}>
         P.S. Dette er den sidste email i vores sekvens. Vi kontakter dig ikke igen med mindre du henvender dig.

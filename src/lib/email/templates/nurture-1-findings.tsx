@@ -31,7 +31,7 @@ export function Nurture1Findings({ name, reportId, scoreLevel, issueCount, unsub
           1. Manglende eller forældet privatlivspolitik
         </Text>
         <Text style={{ color: BRAND.muted, fontSize: '13px', margin: 0, lineHeight: '1.6' }}>
-          GDPR art. 13-14 kræver at du aktivt informerer brugere om databehandling. Bøder: op til 2% af global omsætning (Datatilsynet).
+          GDPR art. 13-14 kræver at du aktivt informerer brugere om databehandling. Overtrædelse kan give bøde efter GDPR art. 83(5), som ud over 20 mio. EUR også nævner 4 % af den globale omsætning.
         </Text>
       </div>
 

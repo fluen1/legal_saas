@@ -6,6 +6,7 @@ import { validateEmail, isReservedTestEmail } from '@/lib/utils/helpers';
 import { rateLimit } from '@/lib/rate-limit';
 import { EMAILS } from '@/config/constants';
 import { buildUnsubscribeUrl } from '@/lib/email/unsubscribe';
+import { marketingConsentEvidence } from '@/lib/consent-evidence';
 import { createLogger, requireEnv } from '@/lib/logger';
 
 const log = createLogger('Lead Magnet');
@@ -15,7 +16,8 @@ export async function POST(request: NextRequest) {
     const limited = rateLimit(request, { maxRequests: 5, windowMs: 60_000, prefix: 'lm-gdpr' });
     if (limited) return limited;
 
-    const { email, name, consentedAt } = await request.json();
+    const { email, name, consentedAt, marketingConsent } = await request.json();
+    const marketingConsentAt = marketingConsent === true ? new Date().toISOString() : null;
 
     if (!email || !validateEmail(email)) {
       return NextResponse.json({ error: 'Ugyldig email-adresse' }, { status: 400 });
@@ -34,6 +36,7 @@ export async function POST(request: NextRequest) {
       name: name || null,
       resource: 'gdpr-tjekliste',
       ...(consentedAt && { consented_at: consentedAt }),
+      ...(marketingConsentAt && { consented_marketing_at: marketingConsentAt, ...marketingConsentEvidence(request) }),
     });
 
     // Generate DOCX
@@ -95,11 +98,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Start nurture sequence
-    await supabase.from('nurture_emails').insert({
-      email,
-      sequence_step: 0,
-      next_send_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-    });
+    // Nurture-sekvens kun med separat, aktivt markedsføringssamtykke (markedsføringsloven §10)
+    if (marketingConsentAt) {
+      await supabase.from('nurture_emails').insert({
+        email,
+        sequence_step: 0,
+        consented_marketing_at: marketingConsentAt,
+        ...marketingConsentEvidence(request),
+        next_send_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+      });
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

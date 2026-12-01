@@ -4,51 +4,79 @@ import {
   sendNurtureEmail,
   getNextSendDate,
 } from '@/lib/email/resend';
+import { isAuthorizedCronRequest, unauthorizedResponse } from '@/lib/auth/cron-auth';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('Nurture Cron');
 const BATCH_SIZE = 50;
+const STUCK_MINUTES = 15;
+
+interface NurtureRow {
+  id: string;
+  health_check_id: string | null;
+  email: string;
+  name: string | null;
+  sequence_step: number;
+  score_level: string | null;
+  issue_count: number | null;
+  consented_marketing_at: string | null;
+}
+
+interface HealthCheckRow {
+  id: string;
+  email: string;
+  report: unknown;
+  overall_score: string | null;
+  payment_status: string;
+  consented_marketing_at: string | null;
+}
 
 export async function GET(request: NextRequest) {
-  // Verify cron secret — always required in production
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  // Kun header-baseret auth (CRON_SECRET fra Vercel Cron, eller ADMIN_SECRET manuelt)
+  if (!isAuthorizedCronRequest(request.headers)) return unauthorizedResponse();
 
   const supabase = createAdminClient();
 
-  // 1. Fetch due nurture emails — only non-processing rows
-  const { data: dueEmails, error: fetchError } = await supabase
-    .from('nurture_emails')
-    .select('*, health_checks(id, email, report, overall_score, payment_status)')
-    .eq('completed', false)
-    .eq('unsubscribed', false)
-    .eq('processing', false)
-    .lte('next_send_at', new Date().toISOString())
-    .limit(BATCH_SIZE);
-
-  if (fetchError) {
-    log.error('Fetch error:', fetchError);
-    return NextResponse.json({ error: 'Database error' }, { status: 500 });
-  }
-
-  if (!dueEmails || dueEmails.length === 0) {
-    return NextResponse.json({ processed: 0, message: 'No due emails' });
-  }
-
-  // 2. Atomically claim all fetched rows by setting processing = true
-  const ids = dueEmails.map((r) => r.id);
-  const { error: claimError } = await supabase
-    .from('nurture_emails')
-    .update({ processing: true })
-    .in('id', ids);
+  // 1. Atomisk claim via RPC: kun forfaldne rækker MED markedsføringssamtykke,
+  //    og rækker der har hængt i processing frigives først (stuck-unlock).
+  const { data: claimed, error: claimError } = await supabase.rpc('claim_nurture_batch', {
+    batch_size: BATCH_SIZE,
+    stuck_minutes: STUCK_MINUTES,
+  });
 
   if (claimError) {
     log.error('Claim error:', claimError);
     return NextResponse.json({ error: 'Claim failed' }, { status: 500 });
   }
+
+  const claimedRows = (claimed ?? []) as NurtureRow[];
+  if (claimedRows.length === 0) {
+    return NextResponse.json({ processed: 0, message: 'No due emails' });
+  }
+
+  // 2. Hent tilknyttede helbredstjek separat (RPC returnerer kun nurture-rækker)
+  const hcIds = claimedRows.map((r) => r.health_check_id).filter((id): id is string => !!id);
+  const hcById = new Map<string, HealthCheckRow>();
+  if (hcIds.length > 0) {
+    const { data: hcs, error: hcError } = await supabase
+      .from('health_checks')
+      .select('id, email, report, overall_score, payment_status, consented_marketing_at')
+      .in('id', hcIds);
+    if (hcError) {
+      log.error('Health check fetch error:', hcError);
+      await supabase
+        .from('nurture_emails')
+        .update({ processing: false, processing_started_at: null })
+        .in('id', claimedRows.map((r) => r.id));
+      return NextResponse.json({ error: 'Database error' }, { status: 500 });
+    }
+    for (const hc of (hcs ?? []) as HealthCheckRow[]) hcById.set(hc.id, hc);
+  }
+
+  const dueEmails = claimedRows.map((r) => ({
+    ...r,
+    health_checks: r.health_check_id ? hcById.get(r.health_check_id) ?? null : null,
+  }));
 
   let sent = 0;
   let skipped = 0;
@@ -56,16 +84,23 @@ export async function GET(request: NextRequest) {
 
   for (const record of dueEmails) {
     try {
-      const hc = record.health_checks as {
-        id: string; email: string; report: unknown;
-        overall_score: string | null; payment_status: string;
-      } | null;
+      const hc = record.health_checks;
+
+      // Forsvar i dybden: aldrig send uden markedsføringssamtykke (markedsføringsloven §10)
+      if (!record.consented_marketing_at && !hc?.consented_marketing_at) {
+        await supabase
+          .from('nurture_emails')
+          .update({ completed: true, processing: false, processing_started_at: null })
+          .eq('id', record.id);
+        skipped++;
+        continue;
+      }
 
       // If user has paid, stop the nurture sequence
       if (hc?.payment_status === 'paid') {
         await supabase
           .from('nurture_emails')
-          .update({ completed: true, processing: false })
+          .update({ completed: true, processing: false, processing_started_at: null })
           .eq('id', record.id);
         skipped++;
         continue;
@@ -81,7 +116,7 @@ export async function GET(request: NextRequest) {
       if (prefs?.unsubscribed) {
         await supabase
           .from('nurture_emails')
-          .update({ unsubscribed: true, completed: true, processing: false })
+          .update({ unsubscribed: true, completed: true, processing: false, processing_started_at: null })
           .eq('id', record.id);
         skipped++;
         continue;
@@ -94,7 +129,7 @@ export async function GET(request: NextRequest) {
       if (nextStep > 5) {
         await supabase
           .from('nurture_emails')
-          .update({ completed: true, processing: false })
+          .update({ completed: true, processing: false, processing_started_at: null })
           .eq('id', record.id);
         skipped++;
         continue;
@@ -131,6 +166,7 @@ export async function GET(request: NextRequest) {
           next_send_at: isLastStep ? null : getNextSendDate(nextStep).toISOString(),
           completed: isLastStep,
           processing: false,
+          processing_started_at: null,
         })
         .eq('id', record.id);
 
@@ -140,7 +176,7 @@ export async function GET(request: NextRequest) {
       // Release processing lock on error so it can be retried next cron run
       await supabase
         .from('nurture_emails')
-        .update({ processing: false })
+        .update({ processing: false, processing_started_at: null })
         .eq('id', record.id);
       errors++;
     }
