@@ -187,9 +187,12 @@ function ResultatContent() {
   const [partialAreas, setPartialAreas] = useState<FreeArea[]>([]);
   const [showFullReport, setShowFullReport] = useState(false);
   const [waitingForPayment, setWaitingForPayment] = useState(false);
-  const renderedAreasRef = useRef<Set<string>>(new Set());
+  // Navne på de områder, der kom til i seneste poll (animeres ind).
+  const [newAreaNames, setNewAreaNames] = useState<Set<string>>(new Set());
   const partialAreasRef = useRef<FreeArea[]>([]);
   const paymentPollCount = useRef(0);
+  // Peger altid på seneste fetchReport, så polling kan planlægge næste kald uden selvreference.
+  const fetchReportRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (IS_TEST_MODE) {
@@ -216,19 +219,20 @@ function ResultatContent() {
 
         // Update partial areas (only add new ones)
         if (data.partialAreas?.length > 0) {
-          setPartialAreas((prev) => {
-            const existingNames = new Set(prev.map((a: FreeArea) => a.name));
-            const newAreas = (data.partialAreas as FreeArea[]).filter(
-              (a: FreeArea) => !existingNames.has(a.name)
-            );
-            if (newAreas.length === 0) return prev;
+          const prev = partialAreasRef.current;
+          const existingNames = new Set(prev.map((a: FreeArea) => a.name));
+          const newAreas = (data.partialAreas as FreeArea[]).filter(
+            (a: FreeArea) => !existingNames.has(a.name)
+          );
+          if (newAreas.length > 0) {
             const updated = [...prev, ...newAreas];
             partialAreasRef.current = updated;
-            return updated;
-          });
+            setPartialAreas(updated);
+            setNewAreaNames(new Set(newAreas.map((a) => a.name)));
+          }
         }
 
-        setTimeout(fetchReport, 3000);
+        setTimeout(() => fetchReportRef.current(), 3000);
         return;
       }
 
@@ -244,7 +248,7 @@ function ResultatContent() {
 
       if (data.payment_status === 'paid') {
         setIsPaid(true);
-        partialAreasRef.current.forEach((a) => renderedAreasRef.current.add(a.name));
+        setNewAreaNames(new Set());
         setReport(data.report as unknown as HealthCheckReport);
         setWaitingForPayment(false);
         setTimeout(() => setShowFullReport(true), 50);
@@ -253,7 +257,7 @@ function ResultatContent() {
         paymentPollCount.current++;
         setWaitingForPayment(true);
         setLoading(false);
-        setTimeout(fetchReport, 2000);
+        setTimeout(() => fetchReportRef.current(), 2000);
         return;
       } else {
         // Show free report (or give up waiting for payment)
@@ -267,24 +271,25 @@ function ResultatContent() {
     }
 
     setLoading(false);
-  }, [healthCheckId, bypassPaywall]);
+  }, [healthCheckId, bypassPaywall, paid]);
 
   useEffect(() => {
-    if (!healthCheckId) {
-      setError('Intet resultat-ID fundet');
-      setLoading(false);
-      return;
-    }
+    fetchReportRef.current = () => {
+      void fetchReport();
+    };
+  }, [fetchReport]);
 
-    fetchReport();
+  useEffect(() => {
+    if (!healthCheckId) return;
+    fetchReportRef.current();
   }, [healthCheckId, fetchReport]);
 
+  // Uden id er der intet at hente; vis fejlen direkte i stedet for at sætte state i en effect.
+  const shownError = healthCheckId ? error : 'Intet resultat-ID fundet';
+  const shownLoading = healthCheckId ? loading : false;
+
   // Track which areas are new for animation
-  const isNewArea = (name: string) => {
-    if (renderedAreasRef.current.has(name)) return false;
-    renderedAreasRef.current.add(name);
-    return true;
-  };
+  const isNewArea = (name: string) => newAreaNames.has(name);
 
   // Waiting for Stripe webhook to confirm payment
   if (waitingForPayment) {
@@ -304,7 +309,7 @@ function ResultatContent() {
   }
 
   // Unified loading: progress bar + skeletons → partial areas trickle in → done
-  if (loading || isProcessing) {
+  if (shownLoading || isProcessing) {
     // No healthCheckId: brief spinner before error state kicks in
     if (!healthCheckId) {
       return (
@@ -361,11 +366,11 @@ function ResultatContent() {
     );
   }
 
-  if (error) {
+  if (shownError) {
     return (
       <main className="flex min-h-[60vh] items-center justify-center bg-off-white">
         <div className="text-center">
-          <p className="font-serif text-lg text-score-red">{error}</p>
+          <p className="font-serif text-lg text-score-red">{shownError}</p>
           <Button
             className="mt-4 bg-deep-blue hover:bg-deep-blue/90"
             onClick={() => window.location.reload()}
