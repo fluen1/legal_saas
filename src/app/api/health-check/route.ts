@@ -15,7 +15,19 @@ import { mapVerifiedReportToHealthCheck, mapSpecialistToReportArea } from '@/lib
 import { WizardAnswers } from '@/types/wizard';
 import type { HealthCheckReport, ReportArea } from '@/types/report';
 import { WizardAnswersSchema } from '@/lib/validation/wizard-answers';
-import { rateLimit } from '@/lib/rate-limit';
+import {
+  claimFreeCheckSlot,
+  getClientIp,
+  slotRejectionMessage,
+  slotRejectionStatus,
+} from '@/lib/free-check-limit';
+import {
+  SESSION_COOKIE,
+  SESSION_COOKIE_MAX_AGE_SECONDS,
+  canRerun,
+  canReturnProcessing,
+  type ExistingCheck,
+} from '@/lib/health-check-guard';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createLogger } from '@/lib/logger';
 
@@ -71,11 +83,16 @@ async function updateHealthCheck(
   return error;
 }
 
-/** Mark a health check as failed */
+/**
+ * Marker en analyse som failed og sender altid en admin-alarm med id'et.
+ * Er rækken betalt (eller i betaling), flages det tydeligt, så ejeren kan refundere
+ * manuelt (se docs/runbook.md, "Pipeline fejler for en betalende kunde").
+ */
 async function markFailed(
   supabase: ReturnType<typeof createAdminClient>,
   checkId: string,
-  reason: string
+  reason: string,
+  ctx: { email?: string; tier?: string } = {}
 ) {
   log.error(`Marking ${checkId} as failed: ${reason}`);
   await updateHealthCheck(supabase, checkId, {
@@ -83,6 +100,33 @@ async function markFailed(
     analysis_status: 'error',
     analysis_step: reason,
   });
+
+  let paymentStatus = 'ukendt';
+  try {
+    const { data } = await supabase
+      .from('health_checks')
+      .select('payment_status')
+      .eq('id', checkId)
+      .single();
+    if (data?.payment_status) paymentStatus = data.payment_status as string;
+  } catch {
+    // alarmen sendes uanset
+  }
+
+  const paying = paymentStatus === 'paid' || paymentStatus === 'pending';
+  const isTimeout = reason.includes('timeout') || reason.includes('270s');
+  const subject = paying
+    ? `BETALENDE KUNDE: analyse fejlede (${checkId})`
+    : isTimeout
+      ? 'Pipeline timeout'
+      : 'Pipeline fejl';
+  await sendAdminAlert(
+    subject,
+    `Health check: ${checkId}\nEmail: ${ctx.email ?? 'ukendt'}\nTier: ${ctx.tier ?? 'ukendt'}\nBetaling: ${paymentStatus}\nFejl: ${reason}` +
+      (paying
+        ? '\n\nKunden har betalt eller er i betaling: refundér manuelt i Stripe (docs/runbook.md).'
+        : '')
+  ).catch(() => {});
 }
 
 async function runPipelineBackground(
@@ -171,14 +215,14 @@ async function runPipelineBackground(
         jsonData = await parseClaudeJSON(rawResponse);
       } catch (parseError) {
         log.error('JSON parse failed:', parseError);
-        await markFailed(supabase, checkId, 'JSON-parsing af AI-svar fejlede');
+        await markFailed(supabase, checkId, 'JSON-parsing af AI-svar fejlede', { email, tier });
         return;
       }
 
       const parsed = HealthCheckOutputSchema.safeParse(jsonData);
       if (!parsed.success) {
         log.error('AI output validation failed:', parsed.error.format());
-        await markFailed(supabase, checkId, 'AI-output matchede ikke forventet format');
+        await markFailed(supabase, checkId, 'AI-output matchede ikke forventet format', { email, tier });
         return;
       }
 
@@ -203,6 +247,7 @@ async function runPipelineBackground(
 
     if (updateErr) {
       log.error(`CRITICAL: Report generated but could not save for ${checkId}`);
+      await markFailed(supabase, checkId, 'Rapporten blev genereret, men kunne ikke gemmes', { email, tier });
       return;
     }
 
@@ -241,21 +286,24 @@ async function runPipelineBackground(
   } catch (error) {
     log.error('Pipeline failed:', error);
     const reason = error instanceof Error ? error.message : 'Ukendt fejl i pipeline';
-    await markFailed(supabase, checkId, reason);
-
-    const isTimeout = reason.includes('timeout') || reason.includes('270s');
-    sendAdminAlert(
-      isTimeout ? 'Pipeline timeout' : 'Pipeline fejl',
-      `Health check: ${checkId}\nEmail: ${email}\nTier: ${tier}\nFejl: ${reason}`
-    ).catch(() => {});
+    await markFailed(supabase, checkId, reason, { email, tier });
   }
+}
+
+/** Binder rækken til denne browser (httpOnly), så kun den kan genbruge id'et. */
+function withSessionCookie(response: NextResponse, checkId: string) {
+  response.cookies.set(SESSION_COOKIE, checkId, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/api/health-check',
+    maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
+  });
+  return response;
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const limited = rateLimit(request, { maxRequests: 5, windowMs: 60_000, prefix: 'health-check' });
-    if (limited) return limited;
-
     const body: HealthCheckRequestBody = await request.json();
     const { answers, email, tier, healthCheckId, consentedAt } = body;
 
@@ -295,41 +343,69 @@ export async function POST(request: NextRequest) {
       // Not logged in — that's fine
     }
 
-    // Rate limit: max 3 health checks per email per 24 hours
-    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { count, error: countError } = await supabase
-      .from('health_checks')
-      .select('id', { count: 'exact', head: true })
-      .eq('email', email)
-      .gte('created_at', twentyFourHoursAgo);
+    // Hvilken række har DENNE browser selv oprettet? (httpOnly-cookie sat af serveren)
+    const sessionCheckId = request.cookies.get(SESSION_COOKIE)?.value ?? null;
+    const requester = { email, userId, sessionCheckId };
 
-    if (!countError && (count ?? 0) >= 3) {
+    // Idempotens (koster ingen pipeline-kørsel): er der allerede en igangværende analyse
+    // (< 5 min) for denne e-mail, som tilhører denne bruger/session, så returnér den.
+    const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const { data: processingRows } = await supabase
+      .from('health_checks')
+      .select('id, email, user_id, status, payment_status')
+      .eq('email', email)
+      .eq('status', 'processing')
+      .gte('created_at', fiveMinAgo)
+      .order('created_at', { ascending: false })
+      .limit(5);
+
+    const inFlight = ((processingRows ?? []) as ExistingCheck[]).find((r) =>
+      canReturnProcessing(r, requester)
+    );
+    if (inFlight) {
+      log.info(`Returning existing processing health check ${inFlight.id}`);
+      return withSessionCookie(NextResponse.json({ healthCheckId: inFlight.id }), inFlight.id);
+    }
+
+    // En klient-leveret healthCheckId må kun genbruges, hvis den tilhører samme
+    // e-mail og bruger/session og hverken er betalt eller under analyse. Ellers oprettes en ny række.
+    let checkId: string | undefined;
+    if (healthCheckId) {
+      const { data: candidate } = await supabase
+        .from('health_checks')
+        .select('id, email, user_id, status, payment_status')
+        .eq('id', healthCheckId)
+        .maybeSingle();
+      if (canRerun(candidate as ExistingCheck | null, requester)) {
+        checkId = healthCheckId;
+      } else {
+        log.warn(`Afviste genbrug af healthCheckId ${healthCheckId}; opretter ny række`);
+      }
+    }
+
+    // Vedvarende rate limit + globalt dagligt loft (fail closed). Reserverer en plads
+    // pr. pipeline-kørsel, så både nye rækker og genkørsler tæller.
+    const slot = await claimFreeCheckSlot(supabase, { ip: getClientIp(request.headers), email });
+    if (!slot.allowed) {
+      if (slot.reason === 'daily_cap' && slot.firstHit) {
+        sendAdminAlert(
+          'Dagligt loft for gratis helbredstjek nået',
+          `Loftet (FREE_CHECKS_DAILY_CAP) er nået. Nye gratis helbredstjek afvises, indtil det glidende 24-timersvindue frigiver pladser.\nTjek om trafikken er ægte eller misbrug (Vercel logs), og hæv evt. loftet i Vercel env.`
+        ).catch(() => {});
+      }
+      if (slot.reason === 'unavailable') {
+        log.error('Rate limit-tabellen svarede ikke (er migration 014 kørt?). Afviser (fail closed).');
+      }
       return NextResponse.json(
-        { error: 'Du har nået grænsen på 3 helbredstjek per 24 timer. Prøv igen senere.' },
-        { status: 429 }
+        { error: slotRejectionMessage(slot.reason), reason: slot.reason },
+        {
+          status: slotRejectionStatus(slot.reason),
+          headers: { 'Retry-After': String(slot.retryAfterSeconds) },
+        }
       );
     }
 
-    let checkId = healthCheckId;
-
     if (!checkId) {
-      // Idempotency: if a health check for this email is already processing (created < 5 min ago), reuse it
-      const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-      const { data: existing } = await supabase
-        .from('health_checks')
-        .select('id')
-        .eq('email', email)
-        .eq('status', 'processing')
-        .gte('created_at', fiveMinAgo)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
-
-      if (existing) {
-        log.info(`Returning existing processing health check ${existing.id} for ${email}`);
-        return NextResponse.json({ healthCheckId: existing.id });
-      }
-
       const { data: inserted, error: insertError } = await supabase
         .from('health_checks')
         .insert({
@@ -350,19 +426,32 @@ export async function POST(request: NextRequest) {
       }
       checkId = inserted.id;
     } else {
-      await supabase
+      // Genkørsel af en gratis, ikke-igangværende række. Betingelserne gentages i UPDATE'en,
+      // så en samtidig betaling eller analyse ikke kan overskrives (race).
+      const { data: rerun } = await supabase
         .from('health_checks')
         .update({
           answers: answers as Record<string, unknown>,
           status: 'processing' as const,
+          analysis_status: 'pending',
+          analysis_step: null,
         })
-        .eq('id', checkId);
+        .eq('id', checkId)
+        .eq('payment_status', 'free')
+        .neq('status', 'processing')
+        .select('id');
+      if (!rerun || rerun.length === 0) {
+        return NextResponse.json(
+          { error: 'Helbredstjekket kunne ikke startes igen. Prøv igen.' },
+          { status: 409 }
+        );
+      }
     }
 
     // Run pipeline in background — response returns immediately
     after(() => runPipelineBackground(checkId!, answers, email, tier));
 
-    return NextResponse.json({ healthCheckId: checkId });
+    return withSessionCookie(NextResponse.json({ healthCheckId: checkId }), checkId!);
   } catch (error) {
     log.error('API error:', error);
     return NextResponse.json(
