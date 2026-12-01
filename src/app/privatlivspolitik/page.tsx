@@ -147,7 +147,7 @@ export default function PrivatlivspolitikPage() {
             </tr>
             <tr>
               <td>Google LLC</td>
-              <td>Statistik og trafikmåling (Google Analytics, kun efter dit samtykke)</td>
+              <td>Statistik og trafikmåling (Google Analytics)</td>
               <td>USA (se afsnit 6)</td>
             </tr>
           </tbody>

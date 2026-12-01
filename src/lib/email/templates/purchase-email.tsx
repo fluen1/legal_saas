@@ -1,5 +1,6 @@
 import { Text, Link, Hr } from '@react-email/components';
 import { EmailLayout, CTAButton, BRAND } from './_layout';
+import { PREMIUM_ENABLED } from '@/config/features';
 
 interface PurchaseEmailProps {
   name?: string;
@@ -50,7 +51,7 @@ export function PurchaseEmail({ name, email, reportId, tier, amount, unsubscribe
         </Link>
       </Text>
 
-      {tier === 'premium' && (
+      {PREMIUM_ENABLED && tier === 'premium' && (
         <div style={{ backgroundColor: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: '6px', padding: '20px 24px', margin: '8px 0 24px 0' }}>
           <Text style={{ fontWeight: 'bold', color: '#C2410C', fontSize: '15px', marginTop: 0, marginBottom: '8px' }}>
             Personlig opfølgning — næste skridt

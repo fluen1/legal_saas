@@ -3,12 +3,14 @@ import { getStripe } from '@/lib/stripe/client';
 import { STRIPE_PRICES } from '@/lib/stripe/config';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createLogger } from '@/lib/logger';
+import { validateCheckoutRequest } from '@/lib/stripe/checkout-guard';
 
 interface CheckoutRequestBody {
   healthCheckId: string;
   tier: 'full' | 'premium';
   successUrl: string;
   cancelUrl: string;
+  withdrawalConsent?: boolean;
 }
 
 const log = createLogger('Stripe');
@@ -26,6 +28,11 @@ export async function POST(request: NextRequest) {
 
     if (!healthCheckId || !tier) {
       return NextResponse.json({ error: 'Manglende parametre' }, { status: 400 });
+    }
+
+    const guard = validateCheckoutRequest(body);
+    if (!guard.ok) {
+      return NextResponse.json({ error: guard.error }, { status: guard.status });
     }
 
     const priceId = tier === 'premium' ? STRIPE_PRICES.premium_report : STRIPE_PRICES.full_report;
@@ -46,7 +53,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Helbredstjek ikke fundet' }, { status: 404 });
     }
 
-    log.info(`Creating checkout session: tier=${tier}, priceId=${priceId}, email=${check.email}`);
+    log.info(`Creating checkout session: tier=${tier}, priceId=${priceId}, email=${check.email}, withdrawalConsentAt=${guard.consentAt}`);
 
     const stripe = getStripe();
     const session = await stripe.checkout.sessions.create({
@@ -54,7 +61,7 @@ export async function POST(request: NextRequest) {
       payment_method_types: ['card'],
       customer_email: check.email,
       line_items: [{ price: priceId, quantity: 1 }],
-      metadata: { healthCheckId, tier },
+      metadata: { healthCheckId, tier, withdrawal_consent_at: guard.consentAt },
       success_url: successUrl,
       cancel_url: cancelUrl,
     });

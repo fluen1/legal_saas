@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Lock, Loader2, CheckCircle2 } from 'lucide-react';
 import { PRICES, WIZARD } from '@/config/constants';
+import { PREMIUM_ENABLED } from '@/config/features';
 
 interface PaywallOverlayProps {
   healthCheckId: string;
@@ -21,8 +22,13 @@ const FULL_FEATURES = [
 export function PaywallOverlay({ healthCheckId, totalIssues, issueCounts }: PaywallOverlayProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
 
   async function handleUpgrade(tier: 'full' | 'premium') {
+    if (!consent) {
+      setError('Sæt kryds ved samtykket ovenfor for at fortsætte.');
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -32,6 +38,7 @@ export function PaywallOverlay({ healthCheckId, totalIssues, issueCounts }: Payw
         body: JSON.stringify({
           healthCheckId,
           tier,
+          withdrawalConsent: consent,
           successUrl: `${window.location.origin}/helbredstjek/resultat?id=${healthCheckId}&paid=true`,
           cancelUrl: `${window.location.origin}/helbredstjek/resultat?id=${healthCheckId}`,
         }),
@@ -82,6 +89,25 @@ export function PaywallOverlay({ healthCheckId, totalIssues, issueCounts }: Payw
       </ul>
 
       <div className="mx-auto mt-6 max-w-sm space-y-3">
+        <label className="flex items-start gap-2 text-left text-xs leading-relaxed text-text-secondary">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => {
+              setConsent(e.target.checked);
+              setError(null);
+            }}
+            className="mt-0.5 size-4 shrink-0"
+          />
+          <span>
+            Jeg anmoder om, at leveringen af rapporten påbegyndes med det samme, og anerkender, at
+            jeg mister min fortrydelsesret, når rapporten er leveret fuldt ud (se{' '}
+            <a href="/handelsbetingelser" target="_blank" rel="noopener" className="underline">
+              handelsbetingelserne
+            </a>
+            ).
+          </span>
+        </label>
         <Button
           onClick={() => handleUpgrade('full')}
           disabled={loading}
@@ -94,15 +120,17 @@ export function PaywallOverlay({ healthCheckId, totalIssues, issueCounts }: Payw
             `Se den fulde analyse — ${PRICES.full.label}`
           )}
         </Button>
-        <Button
-          onClick={() => handleUpgrade('premium')}
-          disabled={loading}
-          variant="outline"
-          className="w-full gap-2 border-deep-blue/30 py-6 text-base font-semibold text-deep-blue hover:bg-deep-blue/5"
-          size="lg"
-        >
-          {`Inkl. ${WIZARD.consultationMinutes} min. rådgivning — ${PRICES.premium.label}`}
-        </Button>
+        {PREMIUM_ENABLED && (
+          <Button
+            onClick={() => handleUpgrade('premium')}
+            disabled={loading}
+            variant="outline"
+            className="w-full gap-2 border-deep-blue/30 py-6 text-base font-semibold text-deep-blue hover:bg-deep-blue/5"
+            size="lg"
+          >
+            {`Inkl. ${WIZARD.consultationMinutes} min. rådgivning — ${PRICES.premium.label}`}
+          </Button>
+        )}
         {error && (
           <p className="text-sm text-red-600">{error}</p>
         )}

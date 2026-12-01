@@ -134,8 +134,8 @@ export default function HandelsbetingelserPage() {
         </p>
         <p>
           Som erhvervsdrivende skal du reklamere inden rimelig tid efter, at du har opdaget
-          fejlen. Som forbruger gælder købelovens regler om forbrugerkøb af digitalt indhold og
-          digitale tjenester (købelovens &sect; 1, stk. 3), som ikke kan fraviges til din ulempe.
+          fejlen. Som forbruger har du de ufravigelige forbrugerrettigheder for køb af digitalt
+          indhold, som ikke kan fraviges til din ulempe.
         </p>
       </section>
 
