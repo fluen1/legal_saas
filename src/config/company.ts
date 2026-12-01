@@ -10,9 +10,8 @@ export const COMPANY = {
   zip: '2800',
   city: 'Kongens Lyngby',
   email: 'kontakt@retsklar.dk',
-  // Ejerbeslutning afventer: sæt til fx 'Philip Birkenborg Andersen' for at
-  // vise juristens navn på forsiden. Indtil da er navnet skjult.
-  jurist: null as string | null,
+  // Ejerbeslutning 1/12-2026: navnet vises, men intet foto.
+  jurist: 'Philip Birkenborg Andersen' as string | null,
 };
 
 /** "Lyngby Hovedgade 84D, st. tv., 2800 Kongens Lyngby" */

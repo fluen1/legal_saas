@@ -16,7 +16,7 @@ describe('COMPANY', () => {
     expect(COMPANY.brand).toBe('Retsklar');
     expect(COMPANY.cvr).toBe('42767107');
     expect(COMPANY_FULL_ADDRESS).toBe('Lyngby Hovedgade 84D, st. tv., 2800 Kongens Lyngby');
-    expect(COMPANY.jurist).toBeNull();
+    expect(COMPANY.jurist).toBe('Philip Birkenborg Andersen');
   });
 
   it('constants.COMPANY afledes fra company.ts', () => {
@@ -46,8 +46,9 @@ describe('troværdighedstekster', () => {
     expect(all).not.toMatch(/intet ansvar/);
   });
 
-  it('viser ikke juristens navn, før det slås til', () => {
-    expect(getWhoIsBehindText()).not.toMatch(/Philip/);
+  it('viser juristens navn med korrekt uddannelse', () => {
+    expect(getWhoIsBehindText()).toContain('Philip Birkenborg Andersen, cand.merc.(jur.) fra Aarhus Universitet');
+    expect(getWhoIsBehindText()).not.toMatch(/CBS|cand\.jur\./);
   });
 
   it('AI-gennemsigtighed henviser til lovdatabasens dato fra metadata', () => {
